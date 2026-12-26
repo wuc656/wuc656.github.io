@@ -1,0 +1,8 @@
+* text=auto eol=lf
+*.reg text eol=crlf
+*.png binary
+*.ico binary
+*.woff2 binary
+*.gz binary
+*.br binary
+*.zst binary

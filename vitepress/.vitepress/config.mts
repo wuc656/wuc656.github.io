@@ -23,7 +23,6 @@ export default defineConfig({
   themeConfig: {
     logo: { light: '/dong.svg', dark: '/dong.svg', alt: 'wuc656' },
     siteTitle: 'wuc656',
-    outlineTitle: "目錄",
     // https://vitepress.dev/reference/default-theme-config
     nav: [
       { text: '首頁', link: '/' },
@@ -139,11 +138,23 @@ export default defineConfig({
   head: [
     ['link', { rel: "icon", type: "image/x-icon", href: "/favicon.ico" }],
     ['meta', { property: 'og:type', content: 'website' }],
-    ['meta', { property: 'og:title', content: 'wuc656 | 吳彥東' }],
-    ['meta', { property: 'og:description', content: "吳彥東(東東wuc656) blog" }],
+    ['meta', { property: 'og:site_name', content: 'wuc656 blog' }],
     ['meta', { property: 'og:image', content: 'https://wuc656.github.io/wuc656.png' }],
-    ['meta', { property: 'og:url', content: 'https://wuc656.github.io/' }]
+    ['meta', { name: 'twitter:card', content: 'summary_large_image' }]
   ],
+  transformHead({ pageData }) {
+    const title = pageData.frontmatter.title || pageData.title || 'wuc656 | 吳彥東'
+    const description = pageData.frontmatter.description || pageData.description || '吳彥東(東東wuc656) blog'
+    const routePath = pageData.relativePath
+      .replace(/index\.md$/, '')
+      .replace(/\.md$/, '')
+    const url = `https://wuc656.github.io/${routePath}`
+    return [
+      ['meta', { property: 'og:title', content: title }],
+      ['meta', { property: 'og:description', content: description }],
+      ['meta', { property: 'og:url', content: url }]
+    ]
+  },
   sitemap: {
     hostname: 'https://wuc656.github.io'
   },
