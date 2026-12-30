@@ -1,1 +1,0 @@
-import{at as e,it as t,n,vt as r}from"./chunks/framework.DaLP0s4d.js";var i=JSON.parse(`{"title":"彥東的軟體技術之路","description":"","frontmatter":{},"headers":[],"relativePath":"test.md","filePath":"test.md","lastUpdated":1740540785000}`),a=n({name:`test.md`},[[`render`,function(n,i,a,o,s,c){return r(),t(`div`,null,[...i[0]||=[e("",30)]])}]]);export{i as __pageData,a as default};

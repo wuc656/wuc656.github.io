@@ -1,0 +1,1 @@
+import{at as e,n,ot as t,yt as r}from"./chunks/framework.hy-MONG9.js";var i=JSON.parse(`{"title":"彥東的軟體技術之路","description":"","frontmatter":{},"headers":[],"relativePath":"test.md","filePath":"test.md","lastUpdated":1740540785000}`),a=n({name:`test.md`},[[`render`,function(n,i,a,o,s,c){return r(),e(`div`,null,[...i[0]||=[t("",30)]])}]]);export{i as __pageData,a as default};

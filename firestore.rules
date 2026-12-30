@@ -1,0 +1,44 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+        && request.auth.token.email == 'wuc656@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    // 站內通知公告：所有人可讀，僅限唯一管理員 wuc656@gmail.com 發佈/修改/刪除
+    match /notifications/{noticeId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    // 留言板：所有人可讀
+    // - Google 登入實名留言：需符合 uid 與 isVerified == true
+    // - 匿名指紋留言：不需登入，限制為 isVerified == false 且內容長度合理
+    match /comments/{commentId} {
+      allow read: if true;
+      allow create: if (
+        request.resource.data.text is string
+        && request.resource.data.text.size() > 0
+        && request.resource.data.text.size() <= 800
+        && request.resource.data.pagePath is string
+        && (
+          (isSignedIn()
+            && request.resource.data.isVerified == true
+            && request.resource.data.authorUid == request.auth.uid)
+          ||
+          (!isSignedIn()
+            && request.resource.data.isVerified == false)
+        )
+      );
+      allow update: if false;
+      allow delete: if isAdmin()
+        || (isSignedIn() && resource.data.authorUid == request.auth.uid);
+    }
+  }
+}

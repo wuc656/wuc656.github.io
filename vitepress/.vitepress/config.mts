@@ -31,6 +31,7 @@ export default defineConfig({
       { text: '技術能力', link: '/skills' },
       { text: '專案作品', link: '/projects' },
       { text: '職涯歷程', link: '/career' },
+      { text: '留言板', link: '/guestbook' },
       { text: '聯絡方式', link: '/links' },
       {
         text: '更多',
@@ -137,6 +138,10 @@ export default defineConfig({
   },
   head: [
     ['link', { rel: "icon", type: "image/x-icon", href: "/favicon.ico" }],
+    ['link', { rel: 'manifest', href: '/manifest.webmanifest' }],
+    ['link', { rel: 'apple-touch-icon', href: '/wuc656.png' }],
+    ['meta', { name: 'theme-color', content: '#e0322f' }],
+    ['meta', { name: 'apple-mobile-web-app-capable', content: 'yes' }],
     ['meta', { property: 'og:type', content: 'website' }],
     ['meta', { property: 'og:site_name', content: 'wuc656 blog' }],
     ['meta', { property: 'og:image', content: 'https://wuc656.github.io/wuc656.png' }],

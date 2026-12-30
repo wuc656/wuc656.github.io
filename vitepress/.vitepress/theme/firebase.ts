@@ -1,0 +1,134 @@
+import { initializeApp, getApps, type FirebaseApp } from 'firebase/app'
+import {
+  getAuth,
+  GoogleAuthProvider,
+  type Auth
+} from 'firebase/auth'
+import {
+  getFirestore,
+  type Firestore
+} from 'firebase/firestore'
+
+export const ADMIN_EMAIL = 'wuc656@gmail.com'
+
+const firebaseConfig = {
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || '',
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || '',
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || '',
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || '',
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || '',
+  appId: import.meta.env.VITE_FIREBASE_APP_ID || ''
+}
+
+export const isFirebaseConfigured = Boolean(
+  firebaseConfig.apiKey &&
+  firebaseConfig.authDomain &&
+  firebaseConfig.projectId &&
+  firebaseConfig.appId
+)
+
+let app: FirebaseApp | null = null
+let auth: Auth | null = null
+let db: Firestore | null = null
+let googleProvider: GoogleAuthProvider | null = null
+
+if (typeof window !== 'undefined' && isFirebaseConfigured) {
+  app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig)
+  auth = getAuth(app)
+  db = getFirestore(app)
+  googleProvider = new GoogleAuthProvider()
+  googleProvider.setCustomParameters({ prompt: 'select_account' })
+}
+
+export { app, auth, db, googleProvider }
+
+export function isAdminUser(email?: string | null): boolean {
+  return Boolean(email && email.toLowerCase() === ADMIN_EMAIL.toLowerCase())
+}
+
+export async function getVisitorFingerprint(): Promise<{
+  ip: string
+  ipMasked: string
+  fpHash: string
+  device: string
+}> {
+  let ip = 'unknown'
+  try {
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), 3500)
+    const res = await fetch('https://api.ipify.org?format=json', {
+      signal: controller.signal
+    })
+    clearTimeout(timer)
+    if (res.ok) {
+      const data = await res.json()
+      if (typeof data.ip === 'string' && data.ip) ip = data.ip
+    }
+  } catch {
+    ip = 'unavailable'
+  }
+
+  const ipMasked = maskIp(ip)
+  const nav = typeof navigator !== 'undefined' ? navigator : null
+  const scr = typeof screen !== 'undefined' ? screen : null
+  const tz = Intl?.DateTimeFormat?.().resolvedOptions?.().timeZone || 'unknown'
+  const raw = [
+    nav?.userAgent || '',
+    nav?.language || '',
+    nav?.platform || '',
+    scr ? `${scr.width}x${scr.height}x${scr.colorDepth}` : '',
+    tz
+  ].join('|')
+
+  const fpHash = await sha256Short(raw)
+  const device = parseDeviceSummary(nav?.userAgent || '')
+
+  return { ip, ipMasked, fpHash, device }
+}
+
+function maskIp(ip: string): string {
+  if (!ip || ip === 'unknown' || ip === 'unavailable') return '隱藏'
+  if (ip.includes('.')) {
+    const parts = ip.split('.')
+    if (parts.length === 4) return `${parts[0]}.${parts[1]}.*.*`
+  }
+  if (ip.includes(':')) {
+    const parts = ip.split(':')
+    return `${parts.slice(0, 2).join(':')}:*`
+  }
+  return '隱藏'
+}
+
+async function sha256Short(input: string): Promise<string> {
+  if (typeof crypto !== 'undefined' && crypto.subtle) {
+    const buf = new TextEncoder().encode(input)
+    const digest = await crypto.subtle.digest('SHA-256', buf)
+    return Array.from(new Uint8Array(digest))
+      .map((b) => b.toString(16).padStart(2, '0'))
+      .join('')
+      .slice(0, 12)
+  }
+  let hash = 0
+  for (let i = 0; i < input.length; i++) {
+    hash = (hash << 5) - hash + input.charCodeAt(i)
+    hash |= 0
+  }
+  return Math.abs(hash).toString(16).padStart(8, '0').slice(0, 12)
+}
+
+function parseDeviceSummary(ua: string): string {
+  let os = 'Unknown OS'
+  if (/Windows/i.test(ua)) os = 'Windows'
+  else if (/iPhone|iPad|iOS/i.test(ua)) os = 'iOS'
+  else if (/Android/i.test(ua)) os = 'Android'
+  else if (/Mac OS X/i.test(ua)) os = 'macOS'
+  else if (/Linux/i.test(ua)) os = 'Linux'
+
+  let browser = 'Browser'
+  if (/Edg\//i.test(ua)) browser = 'Edge'
+  else if (/Chrome\//i.test(ua)) browser = 'Chrome'
+  else if (/Firefox\//i.test(ua)) browser = 'Firefox'
+  else if (/Safari\//i.test(ua)) browser = 'Safari'
+
+  return `${os} · ${browser}`
+}
