@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ref, onMounted, defineAsyncComponent } from 'vue'
+import { ref, onMounted, watch, nextTick, defineAsyncComponent } from 'vue'
+import { useRoute } from 'vitepress'
 import DefaultTheme from 'vitepress/theme'
 import NotificationCenter from './NotificationCenter.vue'
 
@@ -7,11 +8,21 @@ const PageStatsBar = defineAsyncComponent(() => import('./PageStatsBar.vue'))
 const CommentsBoard = defineAsyncComponent(() => import('./CommentsBoard.vue'))
 
 const { Layout } = DefaultTheme
+const route = useRoute()
 
 const deferredPrompt = ref<any>(null)
 const showInstall = ref(false)
 
+function ensureMainLandmark() {
+  if (typeof document === 'undefined') return
+  if (!document.querySelector('main, [role="main"]')) {
+    document.getElementById('VPContent')?.setAttribute('role', 'main')
+  }
+}
+
 onMounted(() => {
+  ensureMainLandmark()
+
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault()
     deferredPrompt.value = e
@@ -23,6 +34,10 @@ onMounted(() => {
       // ignore SW registration failure in dev/preview
     })
   }
+})
+
+watch(() => route.path, () => {
+  void nextTick(ensureMainLandmark)
 })
 
 async function installPwa() {

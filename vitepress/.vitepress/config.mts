@@ -21,7 +21,7 @@ export default defineConfig({
     }
   },
   themeConfig: {
-    logo: { light: '/dong.svg', dark: '/dong.svg', alt: 'wuc656' },
+    logo: { light: '/dong.svg', dark: '/dong.svg', alt: '' },
     siteTitle: 'wuc656',
     // https://vitepress.dev/reference/default-theme-config
     nav: [

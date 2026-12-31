@@ -53,11 +53,55 @@ let unmounted = false
 let idleHandle: number | null = null
 let timeoutHandle: ReturnType<typeof setTimeout> | null = null
 
+function applyNoticeDocs(docs: any[]) {
+  const next: NoticeItem[] = docs.map((d) => ({
+    id: d.id,
+    ...(d.data() as Omit<NoticeItem, 'id'>)
+  }))
+  if (initialLoadDone && next.length > 0 && notices.value.length > 0) {
+    const newest = next[0]
+    if (newest.id !== notices.value[0].id && notifPerm.value === 'granted') {
+      try {
+        new Notification(`wuc656 新通知：${newest.title}`, {
+          body: newest.body,
+          icon: '/wuc656.png'
+        })
+      } catch {
+        // ignore browser notification errors
+      }
+    }
+  }
+  notices.value = next
+  initialLoadDone = true
+}
+
+function attachLiveNotices() {
+  if (!fb || unsubNotices || unmounted) return
+  const { db, firestoreMod } = fb
+  const q = firestoreMod.query(
+    firestoreMod.collection(db, 'notifications'),
+    firestoreMod.orderBy('createdAt', 'desc'),
+    firestoreMod.limit(20)
+  )
+  unsubNotices = firestoreMod.onSnapshot(
+    q,
+    (snap) => applyNoticeDocs(snap.docs),
+    (err) => {
+      console.warn('[NotificationCenter] snapshot error:', err.message)
+    }
+  )
+}
+
+function detachLiveNotices() {
+  unsubNotices?.()
+  unsubNotices = null
+}
+
 function ensureFirebase(): Promise<void> {
   if (!isFirebaseConfigured) return Promise.resolve()
   if (fbInitPromise) return fbInitPromise
   fbInitPromise = loadFirebase()
-    .then((loaded) => {
+    .then(async (loaded) => {
       if (!loaded || unmounted) return
       fb = loaded
       const { auth, db, authMod, firestoreMod } = loaded
@@ -66,38 +110,21 @@ function ensureFirebase(): Promise<void> {
         user.value = u
       })
 
-      const q = firestoreMod.query(
-        firestoreMod.collection(db, 'notifications'),
-        firestoreMod.orderBy('createdAt', 'desc'),
-        firestoreMod.limit(20)
-      )
-      unsubNotices = firestoreMod.onSnapshot(
-        q,
-        (snap) => {
-          const next: NoticeItem[] = snap.docs.map((d) => ({
-            id: d.id,
-            ...(d.data() as Omit<NoticeItem, 'id'>)
-          }))
-          if (initialLoadDone && next.length > 0 && notices.value.length > 0) {
-            const newest = next[0]
-            if (newest.id !== notices.value[0].id && notifPerm.value === 'granted') {
-              try {
-                new Notification(`wuc656 新通知：${newest.title}`, {
-                  body: newest.body,
-                  icon: '/wuc656.png'
-                })
-              } catch {
-                // ignore browser notification errors
-              }
-            }
-          }
-          notices.value = next
-          initialLoadDone = true
-        },
-        (err) => {
-          console.warn('[NotificationCenter] snapshot error:', err.message)
+      if (open.value) {
+        attachLiveNotices()
+      } else {
+        try {
+          const q = firestoreMod.query(
+            firestoreMod.collection(db, 'notifications'),
+            firestoreMod.orderBy('createdAt', 'desc'),
+            firestoreMod.limit(20)
+          )
+          const snap = await firestoreMod.getDocs(q)
+          if (!unmounted && !open.value) applyNoticeDocs(snap.docs)
+        } catch (err: any) {
+          console.warn('[NotificationCenter] fetch error:', err?.message || err)
         }
-      )
+      }
     })
     .catch((err) => {
       fbInitPromise = null
@@ -144,13 +171,15 @@ onUnmounted(() => {
     clearTimeout(timeoutHandle)
   }
   unsubAuth?.()
-  unsubNotices?.()
+  detachLiveNotices()
 })
 
 function openDrawer() {
   open.value = true
   dialogRef.value?.showModal()
-  void ensureFirebase()
+  void ensureFirebase().then(() => {
+    if (open.value) attachLiveNotices()
+  })
   const latest = notices.value[0]?.createdAt?.toMillis?.() ?? Date.now()
   lastSeenTs.value = Math.max(lastSeenTs.value, latest)
   try {
@@ -161,7 +190,13 @@ function openDrawer() {
 }
 
 function closeDrawer() {
+  detachLiveNotices()
   dialogRef.value?.close()
+  open.value = false
+}
+
+function onDialogClose() {
+  detachLiveNotices()
   open.value = false
 }
 
@@ -298,7 +333,7 @@ const levelLabel: Record<string, string> = {
       class="wuc-drawer"
       aria-label="站內通知中心"
       @click="onDialogBackdropClick"
-      @close="open = false"
+      @close="onDialogClose"
     >
       <div class="wuc-drawer-head">
         <div>
