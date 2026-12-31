@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, defineAsyncComponent } from 'vue'
 import DefaultTheme from 'vitepress/theme'
 import NotificationCenter from './NotificationCenter.vue'
-import CommentsBoard from './CommentsBoard.vue'
+
+const CommentsBoard = defineAsyncComponent(() => import('./CommentsBoard.vue'))
 
 const { Layout } = DefaultTheme
 

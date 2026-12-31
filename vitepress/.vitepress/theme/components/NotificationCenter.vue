@@ -1,29 +1,12 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue'
+import type { User } from 'firebase/auth'
+import type { Unsubscribe } from 'firebase/firestore'
 import {
-  onAuthStateChanged,
-  signInWithPopup,
-  signOut,
-  type User
-} from 'firebase/auth'
-import {
-  collection,
-  query,
-  orderBy,
-  limit,
-  onSnapshot,
-  addDoc,
-  deleteDoc,
-  doc,
-  serverTimestamp,
-  type Unsubscribe
-} from 'firebase/firestore'
-import {
-  auth,
-  db,
-  googleProvider,
+  loadFirebase,
   isFirebaseConfigured,
-  isAdminUser
+  isAdminUser,
+  type LoadedFirebase
 } from '../firebase'
 
 interface NoticeItem {
@@ -61,9 +44,67 @@ const unreadCount = computed(() => {
   }).length
 })
 
+let fb: LoadedFirebase | null = null
+let fbInitPromise: Promise<void> | null = null
 let unsubAuth: Unsubscribe | null = null
 let unsubNotices: Unsubscribe | null = null
 let initialLoadDone = false
+let unmounted = false
+let idleHandle: number | null = null
+let timeoutHandle: ReturnType<typeof setTimeout> | null = null
+
+function ensureFirebase(): Promise<void> {
+  if (!isFirebaseConfigured) return Promise.resolve()
+  if (fbInitPromise) return fbInitPromise
+  fbInitPromise = loadFirebase()
+    .then((loaded) => {
+      if (!loaded || unmounted) return
+      fb = loaded
+      const { auth, db, authMod, firestoreMod } = loaded
+
+      unsubAuth = authMod.onAuthStateChanged(auth, (u) => {
+        user.value = u
+      })
+
+      const q = firestoreMod.query(
+        firestoreMod.collection(db, 'notifications'),
+        firestoreMod.orderBy('createdAt', 'desc'),
+        firestoreMod.limit(20)
+      )
+      unsubNotices = firestoreMod.onSnapshot(
+        q,
+        (snap) => {
+          const next: NoticeItem[] = snap.docs.map((d) => ({
+            id: d.id,
+            ...(d.data() as Omit<NoticeItem, 'id'>)
+          }))
+          if (initialLoadDone && next.length > 0 && notices.value.length > 0) {
+            const newest = next[0]
+            if (newest.id !== notices.value[0].id && notifPerm.value === 'granted') {
+              try {
+                new Notification(`wuc656 新通知：${newest.title}`, {
+                  body: newest.body,
+                  icon: '/wuc656.png'
+                })
+              } catch {
+                // ignore browser notification errors
+              }
+            }
+          }
+          notices.value = next
+          initialLoadDone = true
+        },
+        (err) => {
+          console.warn('[NotificationCenter] snapshot error:', err.message)
+        }
+      )
+    })
+    .catch((err) => {
+      fbInitPromise = null
+      console.warn('[NotificationCenter] firebase load error:', err)
+    })
+  return fbInitPromise
+}
 
 onMounted(() => {
   try {
@@ -76,49 +117,32 @@ onMounted(() => {
     notifPerm.value = Notification.permission
   }
 
-  if (auth) {
-    unsubAuth = onAuthStateChanged(auth, (u) => {
-      user.value = u
-    })
-  }
-
-  if (db) {
-    const q = query(
-      collection(db, 'notifications'),
-      orderBy('createdAt', 'desc'),
-      limit(20)
-    )
-    unsubNotices = onSnapshot(
-      q,
-      (snap) => {
-        const next: NoticeItem[] = snap.docs.map((d) => ({
-          id: d.id,
-          ...(d.data() as Omit<NoticeItem, 'id'>)
-        }))
-        if (initialLoadDone && next.length > 0 && notices.value.length > 0) {
-          const newest = next[0]
-          if (newest.id !== notices.value[0].id && notifPerm.value === 'granted') {
-            try {
-              new Notification(`wuc656 新通知：${newest.title}`, {
-                body: newest.body,
-                icon: '/wuc656.png'
-              })
-            } catch {
-              // ignore browser notification errors
-            }
-          }
-        }
-        notices.value = next
-        initialLoadDone = true
-      },
-      (err) => {
-        console.warn('[NotificationCenter] snapshot error:', err.message)
-      }
-    )
+  if (isFirebaseConfigured && typeof window !== 'undefined') {
+    if ('requestIdleCallback' in window) {
+      idleHandle = (window as any).requestIdleCallback(
+        () => {
+          idleHandle = null
+          void ensureFirebase()
+        },
+        { timeout: 2500 }
+      )
+    } else {
+      timeoutHandle = setTimeout(() => {
+        timeoutHandle = null
+        void ensureFirebase()
+      }, 1500)
+    }
   }
 })
 
 onUnmounted(() => {
+  unmounted = true
+  if (idleHandle !== null && typeof window !== 'undefined' && 'cancelIdleCallback' in window) {
+    (window as any).cancelIdleCallback(idleHandle)
+  }
+  if (timeoutHandle !== null) {
+    clearTimeout(timeoutHandle)
+  }
   unsubAuth?.()
   unsubNotices?.()
 })
@@ -126,6 +150,7 @@ onUnmounted(() => {
 function openDrawer() {
   open.value = true
   dialogRef.value?.showModal()
+  void ensureFirebase()
   const latest = notices.value[0]?.createdAt?.toMillis?.() ?? Date.now()
   lastSeenTs.value = Math.max(lastSeenTs.value, latest)
   try {
@@ -158,22 +183,24 @@ async function enableBrowserNotif() {
 }
 
 async function handleSignIn() {
-  if (!auth || !googleProvider) return
   errorMsg.value = ''
+  await ensureFirebase()
+  if (!fb) return
   try {
-    await signInWithPopup(auth, googleProvider)
+    await fb.authMod.signInWithPopup(fb.auth, fb.googleProvider)
   } catch (e: any) {
     errorMsg.value = e?.message || 'Google 登入失敗'
   }
 }
 
 async function handleSignOut() {
-  if (!auth) return
-  await signOut(auth)
+  if (!fb) return
+  await fb.authMod.signOut(fb.auth)
 }
 
 async function publishNotice() {
-  if (!db || !isAdmin.value) return
+  await ensureFirebase()
+  if (!fb || !isAdmin.value) return
   if (!form.value.title.trim() || !form.value.body.trim()) {
     errorMsg.value = '請填寫通知標題與內容'
     return
@@ -181,13 +208,14 @@ async function publishNotice() {
   submitting.value = true
   errorMsg.value = ''
   try {
-    await addDoc(collection(db, 'notifications'), {
+    const { db, firestoreMod } = fb
+    await firestoreMod.addDoc(firestoreMod.collection(db, 'notifications'), {
       title: form.value.title.trim(),
       body: form.value.body.trim(),
       level: form.value.level,
       link: form.value.link.trim(),
       authorEmail: user.value?.email || '',
-      createdAt: serverTimestamp()
+      createdAt: firestoreMod.serverTimestamp()
     })
     form.value = { title: '', body: '', level: 'info', link: '' }
   } catch (e: any) {
@@ -198,9 +226,10 @@ async function publishNotice() {
 }
 
 async function removeNotice(id: string) {
-  if (!db || !isAdmin.value) return
+  await ensureFirebase()
+  if (!fb || !isAdmin.value) return
   try {
-    await deleteDoc(doc(db, 'notifications', id))
+    await fb.firestoreMod.deleteDoc(fb.firestoreMod.doc(fb.db, 'notifications', id))
   } catch (e: any) {
     errorMsg.value = e?.message || '刪除失敗'
   }

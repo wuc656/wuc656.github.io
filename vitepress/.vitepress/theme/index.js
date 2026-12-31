@@ -1,15 +1,15 @@
+import { defineAsyncComponent } from 'vue'
 import DefaultTheme from 'vitepress/theme'
 import '@theojs/lumen/style'
 import './custom.css'
 import { googleAnalytics } from '@theojs/lumen'
 import Layout from './components/Layout.vue'
-import CommentsBoard from './components/CommentsBoard.vue'
 
 export default {
   extends: DefaultTheme,
   Layout,
   enhanceApp({ app }) {
     googleAnalytics({ id: 'G-9BBBQKGV7Y' })
-    app.component('CommentsBoard', CommentsBoard)
+    app.component('CommentsBoard', defineAsyncComponent(() => import('./components/CommentsBoard.vue')))
   }
 }

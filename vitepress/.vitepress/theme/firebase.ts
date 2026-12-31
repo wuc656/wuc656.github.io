@@ -1,13 +1,6 @@
-import { initializeApp, getApps, type FirebaseApp } from 'firebase/app'
-import {
-  getAuth,
-  GoogleAuthProvider,
-  type Auth
-} from 'firebase/auth'
-import {
-  getFirestore,
-  type Firestore
-} from 'firebase/firestore'
+import type { FirebaseApp } from 'firebase/app'
+import type { Auth, GoogleAuthProvider } from 'firebase/auth'
+import type { Firestore } from 'firebase/firestore'
 
 export const ADMIN_EMAIL = 'wuc656@gmail.com'
 
@@ -27,20 +20,42 @@ export const isFirebaseConfigured = Boolean(
   firebaseConfig.appId
 )
 
-let app: FirebaseApp | null = null
-let auth: Auth | null = null
-let db: Firestore | null = null
-let googleProvider: GoogleAuthProvider | null = null
-
-if (typeof window !== 'undefined' && isFirebaseConfigured) {
-  app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig)
-  auth = getAuth(app)
-  db = getFirestore(app)
-  googleProvider = new GoogleAuthProvider()
-  googleProvider.setCustomParameters({ prompt: 'select_account' })
+export interface LoadedFirebase {
+  app: FirebaseApp
+  auth: Auth
+  db: Firestore
+  googleProvider: GoogleAuthProvider
+  authMod: typeof import('firebase/auth')
+  firestoreMod: typeof import('firebase/firestore')
 }
 
-export { app, auth, db, googleProvider }
+let firebasePromise: Promise<LoadedFirebase | null> | null = null
+
+export function loadFirebase(): Promise<LoadedFirebase | null> {
+  if (typeof window === 'undefined' || !isFirebaseConfigured) {
+    return Promise.resolve(null)
+  }
+  if (!firebasePromise) {
+    firebasePromise = Promise.all([
+      import('firebase/app'),
+      import('firebase/auth'),
+      import('firebase/firestore')
+    ]).then(([appMod, authMod, firestoreMod]) => {
+      const app = appMod.getApps().length
+        ? appMod.getApps()[0]
+        : appMod.initializeApp(firebaseConfig)
+      const auth = authMod.getAuth(app)
+      const db = firestoreMod.getFirestore(app)
+      const googleProvider = new authMod.GoogleAuthProvider()
+      googleProvider.setCustomParameters({ prompt: 'select_account' })
+      return { app, auth, db, googleProvider, authMod, firestoreMod }
+    }).catch((err) => {
+      firebasePromise = null
+      throw err
+    })
+  }
+  return firebasePromise
+}
 
 export function isAdminUser(email?: string | null): boolean {
   return Boolean(email && email.toLowerCase() === ADMIN_EMAIL.toLowerCase())

@@ -1,32 +1,14 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { useRoute } from 'vitepress'
+import type { User } from 'firebase/auth'
+import type { Unsubscribe } from 'firebase/firestore'
 import {
-  onAuthStateChanged,
-  signInWithPopup,
-  signOut,
-  type User
-} from 'firebase/auth'
-import {
-  collection,
-  query,
-  where,
-  orderBy,
-  limit,
-  onSnapshot,
-  addDoc,
-  deleteDoc,
-  doc,
-  serverTimestamp,
-  type Unsubscribe
-} from 'firebase/firestore'
-import {
-  auth,
-  db,
-  googleProvider,
+  loadFirebase,
   isFirebaseConfigured,
   isAdminUser,
-  getVisitorFingerprint
+  getVisitorFingerprint,
+  type LoadedFirebase
 } from '../firebase'
 
 interface CommentItem {
@@ -57,19 +39,22 @@ const fpPreview = ref<{ ip: string; ipMasked: string; fpHash: string; device: st
 const isAdmin = computed(() => isAdminUser(user.value?.email))
 const currentPath = computed(() => route.path || '/')
 
+let fb: LoadedFirebase | null = null
 let unsubAuth: Unsubscribe | null = null
 let unsubComments: Unsubscribe | null = null
+let unmounted = false
 
 function subscribeComments(path: string) {
   unsubComments?.()
-  if (!db) return
-  const q = query(
-    collection(db, 'comments'),
-    where('pagePath', '==', path),
-    orderBy('createdAt', 'desc'),
-    limit(50)
+  if (!fb) return
+  const { db, firestoreMod } = fb
+  const q = firestoreMod.query(
+    firestoreMod.collection(db, 'comments'),
+    firestoreMod.where('pagePath', '==', path),
+    firestoreMod.orderBy('createdAt', 'desc'),
+    firestoreMod.limit(50)
   )
-  unsubComments = onSnapshot(
+  unsubComments = firestoreMod.onSnapshot(
     q,
     (snap) => {
       comments.value = snap.docs.map((d) => ({
@@ -84,13 +69,21 @@ function subscribeComments(path: string) {
 }
 
 onMounted(async () => {
-  if (auth) {
-    unsubAuth = onAuthStateChanged(auth, (u) => {
-      user.value = u
-    })
-  }
+  const [loaded, fp] = await Promise.all([
+    loadFirebase().catch((err) => {
+      console.warn('[CommentsBoard] firebase load error:', err)
+      return null
+    }),
+    getVisitorFingerprint()
+  ])
+  if (unmounted) return
+  fpPreview.value = fp
+  if (!loaded) return
+  fb = loaded
+  unsubAuth = fb.authMod.onAuthStateChanged(fb.auth, (u) => {
+    user.value = u
+  })
   subscribeComments(currentPath.value)
-  fpPreview.value = await getVisitorFingerprint()
 })
 
 watch(currentPath, (next) => {
@@ -98,27 +91,34 @@ watch(currentPath, (next) => {
 })
 
 onUnmounted(() => {
+  unmounted = true
   unsubAuth?.()
   unsubComments?.()
 })
 
 async function handleSignIn() {
-  if (!auth || !googleProvider) return
   errorMsg.value = ''
+  if (!fb) {
+    fb = await loadFirebase()
+  }
+  if (!fb) return
   try {
-    await signInWithPopup(auth, googleProvider)
+    await fb.authMod.signInWithPopup(fb.auth, fb.googleProvider)
   } catch (e: any) {
     errorMsg.value = e?.message || 'Google 登入失敗'
   }
 }
 
 async function handleSignOut() {
-  if (!auth) return
-  await signOut(auth)
+  if (!fb) return
+  await fb.authMod.signOut(fb.auth)
 }
 
 async function submitComment() {
-  if (!db) return
+  if (!fb) {
+    fb = await loadFirebase()
+  }
+  if (!fb) return
   const content = text.value.trim()
   if (!content) {
     errorMsg.value = '請輸入留言內容'
@@ -128,8 +128,9 @@ async function submitComment() {
   errorMsg.value = ''
   successMsg.value = ''
   try {
+    const { db, firestoreMod } = fb
     if (user.value) {
-      await addDoc(collection(db, 'comments'), {
+      await firestoreMod.addDoc(firestoreMod.collection(db, 'comments'), {
         pagePath: currentPath.value,
         text: content,
         isVerified: true,
@@ -137,12 +138,12 @@ async function submitComment() {
         authorPhoto: user.value.photoURL || '',
         authorEmail: user.value.email || '',
         authorUid: user.value.uid,
-        createdAt: serverTimestamp()
+        createdAt: firestoreMod.serverTimestamp()
       })
     } else {
       const fp = fpPreview.value || (await getVisitorFingerprint())
       fpPreview.value = fp
-      await addDoc(collection(db, 'comments'), {
+      await firestoreMod.addDoc(firestoreMod.collection(db, 'comments'), {
         pagePath: currentPath.value,
         text: content,
         isVerified: false,
@@ -151,7 +152,7 @@ async function submitComment() {
         ipMasked: fp.ipMasked,
         fpHash: fp.fpHash,
         device: fp.device,
-        createdAt: serverTimestamp()
+        createdAt: firestoreMod.serverTimestamp()
       })
     }
     text.value = ''
@@ -165,9 +166,12 @@ async function submitComment() {
 }
 
 async function removeComment(id: string) {
-  if (!db) return
+  if (!fb) {
+    fb = await loadFirebase()
+  }
+  if (!fb) return
   try {
-    await deleteDoc(doc(db, 'comments', id))
+    await fb.firestoreMod.deleteDoc(fb.firestoreMod.doc(fb.db, 'comments', id))
   } catch (e: any) {
     errorMsg.value = e?.message || '刪除失敗'
   }

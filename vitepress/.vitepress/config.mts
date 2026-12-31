@@ -154,11 +154,15 @@ export default defineConfig({
       .replace(/index\.md$/, '')
       .replace(/\.md$/, '')
     const url = `https://wuc656.github.io/${routePath}`
-    return [
+    const head: [string, Record<string, string>][] = [
       ['meta', { property: 'og:title', content: title }],
       ['meta', { property: 'og:description', content: description }],
       ['meta', { property: 'og:url', content: url }]
     ]
+    if (pageData.relativePath === 'index.md') {
+      head.push(['link', { rel: 'preload', as: 'image', href: '/wuc656.png', fetchpriority: 'high' }])
+    }
+    return head
   },
   sitemap: {
     hostname: 'https://wuc656.github.io'
