@@ -188,6 +188,7 @@ async function handleSignIn() {
       return
     }
     await fb.authMod.signInWithPopup(fb.auth, fb.googleProvider)
+    menuOpen.value = false
   } catch (e: any) {
     const code = e?.code || ''
     if (code === 'auth/popup-blocked') {
@@ -215,40 +216,68 @@ async function handleSignOut() {
 
 <template>
   <div class="wuc-nav-actions">
-    <button
-      v-if="isFirebaseConfigured && !user && !authRestoring"
-      class="wuc-auth-btn"
-      type="button"
-      :disabled="signingIn"
-      @mouseenter="ensureFirebase"
-      @focus="ensureFirebase"
-      @click="handleSignIn"
+    <div
+      v-if="isFirebaseConfigured || pushSupported"
+      ref="menuWrapRef"
+      class="wuc-account-wrap"
     >
-      {{ signingIn ? '登入中...' : '登入' }}
-    </button>
-
-    <div v-else-if="user" ref="menuWrapRef" class="wuc-account-wrap">
       <button
         class="wuc-avatar-btn"
         type="button"
-        aria-label="帳號選單"
+        aria-label="帳號與推播選單"
         aria-haspopup="menu"
         :aria-expanded="menuOpen"
-        :title="`${user.displayName || user.email}${isAdmin ? ' (站長)' : ''} · 開啟帳號選單`"
+        :title="user ? `${user.displayName || user.email}${isAdmin ? ' (站長)' : ''} · 開啟選單` : '帳號與推播選單'"
+        @mouseenter="ensureFirebase"
+        @focus="ensureFirebase"
         @click="menuOpen = !menuOpen"
       >
-        <img v-if="user.photoURL" :src="user.photoURL" :alt="user.displayName || 'User'" />
-        <span v-else>{{ (user.displayName || user.email || 'U').slice(0, 1).toUpperCase() }}</span>
+        <img v-if="user?.photoURL" :src="user.photoURL" :alt="user.displayName || 'User'" />
+        <span v-else-if="user">{{ (user.displayName || user.email || 'U').slice(0, 1).toUpperCase() }}</span>
+        <svg
+          v-else
+          viewBox="0 0 24 24"
+          width="18"
+          height="18"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+          <circle cx="12" cy="7" r="4" />
+        </svg>
       </button>
 
       <div v-if="menuOpen" class="wuc-account-menu" role="menu">
-        <div class="wuc-account-info">
-          <div class="wuc-account-name">
-            <span>{{ user.displayName || '已登入使用者' }}</span>
-            <span v-if="isAdmin" class="wuc-role-badge">站長</span>
+        <template v-if="user">
+          <div class="wuc-account-info">
+            <div class="wuc-account-name">
+              <span>{{ user.displayName || '已登入使用者' }}</span>
+              <span v-if="isAdmin" class="wuc-role-badge">站長</span>
+            </div>
+            <div class="wuc-account-email">{{ user.email }}</div>
           </div>
-          <div class="wuc-account-email">{{ user.email }}</div>
-        </div>
+        </template>
+        <template v-else>
+          <div class="wuc-account-info">
+            <div class="wuc-account-name"><span>訪客</span></div>
+            <div class="wuc-account-email">登入以使用實名留言或管理功能</div>
+          </div>
+          <button
+            v-if="isFirebaseConfigured"
+            class="wuc-menu-item"
+            role="menuitem"
+            type="button"
+            :disabled="signingIn"
+            @click="handleSignIn"
+          >
+            {{ signingIn ? '登入中...' : 'Google 登入' }}
+          </button>
+        </template>
+
         <button
           v-if="pushSupported"
           class="wuc-menu-item"
@@ -259,32 +288,35 @@ async function handleSignOut() {
         >
           {{ pushSubscribed ? '🔕 取消推播訂閱' : '🔔 訂閱背景推播' }}
         </button>
-        <a
-          v-if="isAdmin"
-          class="wuc-menu-item"
-          role="menuitem"
-          href="/admin#notices"
-          @click="menuOpen = false"
-        >
-          🔔 Web Push 通知管理
-        </a>
-        <a
-          v-if="isAdmin"
-          class="wuc-menu-item"
-          role="menuitem"
-          href="/admin"
-          @click="menuOpen = false"
-        >
-          🛠️ 站長管理後台
-        </a>
-        <button
-          class="wuc-menu-item wuc-menu-danger"
-          role="menuitem"
-          type="button"
-          @click="handleSignOut"
-        >
-          登出帳號
-        </button>
+
+        <template v-if="user">
+          <a
+            v-if="isAdmin"
+            class="wuc-menu-item"
+            role="menuitem"
+            href="/admin#notices"
+            @click="menuOpen = false"
+          >
+            🔔 Web Push 通知管理
+          </a>
+          <a
+            v-if="isAdmin"
+            class="wuc-menu-item"
+            role="menuitem"
+            href="/admin"
+            @click="menuOpen = false"
+          >
+            🛠️ 站長管理後台
+          </a>
+          <button
+            class="wuc-menu-item wuc-menu-danger"
+            role="menuitem"
+            type="button"
+            @click="handleSignOut"
+          >
+            登出帳號
+          </button>
+        </template>
       </div>
     </div>
 
