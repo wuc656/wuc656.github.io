@@ -1,4 +1,4 @@
-const CACHE_NAME = 'wuc656-pwa-v2'
+const CACHE_NAME = 'wuc656-pwa-v3'
 const PRECACHE_URLS = [
   '/',
   '/offline.html',
@@ -55,6 +55,53 @@ self.addEventListener('fetch', (event) => {
         }
         return res
       })
+    })
+  )
+})
+
+self.addEventListener('push', (event) => {
+  let payload = {
+    title: 'wuc656 通知',
+    body: '',
+    url: '/',
+    icon: '/icons/icon-192.png'
+  }
+  if (event.data) {
+    try {
+      const parsed = event.data.json()
+      payload = {
+        title: parsed.title || payload.title,
+        body: parsed.body || '',
+        url: parsed.url || '/',
+        icon: parsed.icon || '/icons/icon-192.png'
+      }
+    } catch {
+      payload.body = event.data.text()
+    }
+  }
+  event.waitUntil(
+    self.registration.showNotification(payload.title, {
+      body: payload.body,
+      icon: payload.icon,
+      badge: '/icons/icon-192.png',
+      data: { url: payload.url }
+    })
+  )
+})
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close()
+  const targetUrl = event.notification.data?.url || '/'
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
+      for (const client of clients) {
+        if (client.url === targetUrl && 'focus' in client) {
+          return client.focus()
+        }
+      }
+      if (self.clients.openWindow) {
+        return self.clients.openWindow(targetUrl)
+      }
     })
   )
 })

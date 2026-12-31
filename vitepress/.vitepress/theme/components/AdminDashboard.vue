@@ -230,6 +230,124 @@ function attachAdminStreams() {
       // fallback if no docs/index yet
     }
   )
+
+  void loadPushSubscriptions()
+}
+
+interface PushSubItem {
+  id: string
+  endpoint: string
+  keys: { p256dh: string; auth: string }
+}
+
+const pushSubs = ref<PushSubItem[]>([])
+const pushTitle = ref('')
+const pushBody = ref('')
+const pushUrl = ref('https://wuc656.github.io/')
+const pushWorkerUrl = ref(
+  import.meta.env.VITE_WEB_PUSH_WORKER_URL ||
+    (typeof window !== 'undefined' ? localStorage.getItem('wuc656_push_worker_url') || '' : '')
+)
+const pushSending = ref(false)
+const pushStatus = ref('')
+
+async function loadPushSubscriptions() {
+  if (!fb || !isAdmin.value) return
+  try {
+    const snap = await fb.firestoreMod.getDocs(
+      fb.firestoreMod.collection(fb.db, 'push_subscriptions')
+    )
+    pushSubs.value = snap.docs
+      .map((d) => {
+        const data = d.data() as Partial<PushSubItem>
+        return {
+          id: d.id,
+          endpoint: data.endpoint || '',
+          keys: {
+            p256dh: data.keys?.p256dh || '',
+            auth: data.keys?.auth || ''
+          }
+        }
+      })
+      .filter((s) => s.endpoint && s.keys.p256dh && s.keys.auth)
+  } catch (e: any) {
+    pushStatus.value = `讀取訂閱名單失敗：${e?.message || e}`
+  }
+}
+
+async function sendWebPush() {
+  if (!fb || !isAdmin.value || !fb.auth.currentUser) return
+  const baseUrl = pushWorkerUrl.value.trim().replace(/\/$/, '')
+  if (!baseUrl) {
+    pushStatus.value = '請先填入 Cloudflare Worker 網址'
+    return
+  }
+  if (!pushTitle.value.trim() || !pushBody.value.trim()) {
+    pushStatus.value = '請填寫推播標題與內容'
+    return
+  }
+  if (pushSubs.value.length === 0) {
+    pushStatus.value = '目前沒有任何推播訂閱者'
+    return
+  }
+
+  try {
+    localStorage.setItem('wuc656_push_worker_url', baseUrl)
+  } catch {
+    // ignore
+  }
+
+  pushSending.value = true
+  pushStatus.value = '正在發送推播...'
+  try {
+    const idToken = await fb.auth.currentUser.getIdToken()
+    const batchSize = 30
+    let totalSent = 0
+    let totalFailed = 0
+    const allExpired: string[] = []
+
+    for (let i = 0; i < pushSubs.value.length; i += batchSize) {
+      const batch = pushSubs.value.slice(i, i + batchSize)
+      const res = await fetch(`${baseUrl}/send`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${idToken}`
+        },
+        body: JSON.stringify({
+          title: pushTitle.value.trim(),
+          body: pushBody.value.trim(),
+          url: pushUrl.value.trim() || 'https://wuc656.github.io/',
+          subscriptions: batch
+        })
+      })
+      const data = await res.json()
+      if (!res.ok) {
+        throw new Error(data?.error || `HTTP ${res.status}`)
+      }
+      totalSent += Number(data.sent || 0)
+      totalFailed += Number(data.failed || 0)
+      if (Array.isArray(data.expiredIds)) {
+        allExpired.push(...data.expiredIds)
+      }
+    }
+
+    for (const id of allExpired) {
+      await fb.firestoreMod.deleteDoc(fb.firestoreMod.doc(fb.db, 'push_subscriptions', id))
+    }
+    if (allExpired.length > 0) {
+      pushSubs.value = pushSubs.value.filter((s) => !allExpired.includes(s.id))
+    }
+
+    pushStatus.value = `發送完成：成功 ${totalSent}、失敗 ${totalFailed}` +
+      (allExpired.length > 0 ? `（已自動清除 ${allExpired.length} 筆失效訂閱）` : '')
+    pushTitle.value = ''
+    pushBody.value = ''
+  } catch (e: any) {
+    pushStatus.value = `發送失敗：${e?.message || e}`
+  } finally {
+    pushSending.value = false
+  }
 }
 
 onMounted(async () => {
@@ -864,6 +982,23 @@ const levelLabel: Record<string, string> = {
 
       <!-- Tab 3: Notices Management -->
       <div v-show="activeTab === 'notices'" class="wuc-admin-section">
+        <div class="wuc-admin-panel">
+          <h2>Web Push 背景推播（訂閱者：{{ pushSubs.length }}）</h2>
+          <div class="wuc-admin-form">
+            <input v-model="pushWorkerUrl" type="url" placeholder="Cloudflare Worker 網址（例如 https://wuc656-web-push.xxx.workers.dev）" />
+            <input v-model="pushTitle" type="text" placeholder="推播標題" maxlength="80" />
+            <textarea v-model="pushBody" rows="2" placeholder="輸入推播內容..." maxlength="200" />
+            <input v-model="pushUrl" type="url" placeholder="點擊後開啟的連結（選填）" />
+            <div class="wuc-admin-row">
+              <button class="wuc-primary-btn" type="button" :disabled="pushSending" @click="sendWebPush">
+                {{ pushSending ? '發送中...' : '立即發送 Web Push' }}
+              </button>
+              <button class="wuc-auth-btn" type="button" @click="loadPushSubscriptions">重新整理訂閱數</button>
+            </div>
+            <p v-if="pushStatus" class="wuc-notice-time">{{ pushStatus }}</p>
+          </div>
+        </div>
+
         <div class="wuc-admin-panel">
           <h2>發佈新通知</h2>
           <div class="wuc-admin-form">

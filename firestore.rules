@@ -58,5 +58,17 @@ service cloud.firestore {
       allow read: if true;
       allow create, update, delete: if isAdmin();
     }
+
+    // 標準 Web Push 訂閱名單（僅管理員可讀取與刪除）
+    match /push_subscriptions/{subId} {
+      allow read, delete: if isAdmin();
+      allow create, update: if request.resource.data.keys().hasOnly(['endpoint', 'keys', 'userAgent', 'updatedAt'])
+        && request.resource.data.endpoint is string
+        && request.resource.data.endpoint.size() >= 20
+        && request.resource.data.endpoint.size() <= 1000
+        && request.resource.data.keys is map
+        && request.resource.data.keys.p256dh is string
+        && request.resource.data.keys.auth is string;
+    }
   }
 }
