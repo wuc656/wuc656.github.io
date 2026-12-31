@@ -7,6 +7,7 @@ import {
   loadFirebase,
   isFirebaseConfigured,
   isAdminUser,
+  setAuthSessionHint,
   getVisitorFingerprint,
   type LoadedFirebase
 } from '../firebase'
@@ -90,6 +91,7 @@ onMounted(async () => {
   fb = loaded
   unsubAuth = fb.authMod.onAuthStateChanged(fb.auth, (u) => {
     user.value = u
+    setAuthSessionHint(Boolean(u))
   })
   subscribeComments(currentPath.value)
 })
@@ -118,6 +120,7 @@ async function handleSignIn() {
 }
 
 async function handleSignOut() {
+  setAuthSessionHint(false)
   if (!fb) return
   await fb.authMod.signOut(fb.auth)
 }

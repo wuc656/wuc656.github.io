@@ -7,6 +7,8 @@ import {
   fetchPublicNotifications,
   isFirebaseConfigured,
   isAdminUser,
+  hasAuthSessionHint,
+  setAuthSessionHint,
   type LoadedFirebase
 } from '../firebase'
 
@@ -27,7 +29,9 @@ const notices = ref<NoticeItem[]>([])
 const lastSeenTs = ref<number>(0)
 const notifPerm = ref<NotificationPermission | 'unsupported'>('unsupported')
 const submitting = ref(false)
+const signingIn = ref(false)
 const errorMsg = ref('')
+const authToast = ref('')
 
 const form = ref({
   title: '',
@@ -109,6 +113,7 @@ function ensureFirebase(): Promise<void> {
 
       unsubAuth = authMod.onAuthStateChanged(auth, (u) => {
         user.value = u
+        setAuthSessionHint(Boolean(u))
       })
 
       if (open.value) {
@@ -146,6 +151,10 @@ onMounted(() => {
   }
 
   if (isFirebaseConfigured && typeof window !== 'undefined') {
+    if (hasAuthSessionHint()) {
+      void ensureFirebase()
+      return
+    }
     const loadInitialNotices = () => {
       void fetchPublicNotifications(20).then((items) => {
         if (!unmounted && !open.value && !initialLoadDone) {
@@ -226,18 +235,42 @@ async function enableBrowserNotif() {
   notifPerm.value = perm
 }
 
+function showAuthToast(msg: string) {
+  authToast.value = msg
+  errorMsg.value = msg
+  setTimeout(() => {
+    if (authToast.value === msg) authToast.value = ''
+  }, 5000)
+}
+
 async function handleSignIn() {
+  if (signingIn.value) return
+  signingIn.value = true
   errorMsg.value = ''
-  await ensureFirebase()
-  if (!fb) return
+  authToast.value = ''
   try {
+    await ensureFirebase()
+    if (!fb) {
+      showAuthToast('Firebase 尚未載入完成，請稍後再試一次。')
+      return
+    }
     await fb.authMod.signInWithPopup(fb.auth, fb.googleProvider)
   } catch (e: any) {
-    errorMsg.value = e?.message || 'Google 登入失敗'
+    const code = e?.code || ''
+    if (code === 'auth/popup-blocked') {
+      showAuthToast('瀏覽器封鎖了登入彈窗，請允許彈出視窗後再點一次登入。')
+    } else if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+      // user closed popup intentionally
+    } else {
+      showAuthToast(e?.message || 'Google 登入失敗')
+    }
+  } finally {
+    signingIn.value = false
   }
 }
 
 async function handleSignOut() {
+  setAuthSessionHint(false)
   if (!fb) return
   await fb.authMod.signOut(fb.auth)
 }
@@ -320,9 +353,12 @@ const levelLabel: Record<string, string> = {
       v-if="isFirebaseConfigured && !user"
       class="wuc-auth-btn"
       type="button"
+      :disabled="signingIn"
+      @mouseenter="ensureFirebase"
+      @focus="ensureFirebase"
       @click="handleSignIn"
     >
-      登入
+      {{ signingIn ? '登入中...' : '登入' }}
     </button>
 
     <button
@@ -335,6 +371,16 @@ const levelLabel: Record<string, string> = {
       <img v-if="user.photoURL" :src="user.photoURL" :alt="user.displayName || 'User'" />
       <span v-else>{{ (user.displayName || user.email || 'U').slice(0, 1).toUpperCase() }}</span>
     </button>
+
+    <div
+      v-if="authToast && !open"
+      class="wuc-auth-toast"
+      role="alert"
+      title="點擊關閉"
+      @click="authToast = ''"
+    >
+      {{ authToast }}
+    </div>
 
     <dialog
       id="wuc-notice-dialog"

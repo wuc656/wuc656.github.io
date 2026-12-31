@@ -110,6 +110,27 @@ export function isAdminUser(email?: string | null): boolean {
   return Boolean(email && email.toLowerCase() === ADMIN_EMAIL.toLowerCase())
 }
 
+const SESSION_HINT_KEY = 'wuc656_has_session'
+
+export function hasAuthSessionHint(): boolean {
+  if (typeof window === 'undefined') return false
+  try {
+    return localStorage.getItem(SESSION_HINT_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+export function setAuthSessionHint(active: boolean): void {
+  if (typeof window === 'undefined') return
+  try {
+    if (active) localStorage.setItem(SESSION_HINT_KEY, '1')
+    else localStorage.removeItem(SESSION_HINT_KEY)
+  } catch {
+    // ignore storage errors
+  }
+}
+
 export async function getVisitorFingerprint(): Promise<{
   ip: string
   ipMasked: string

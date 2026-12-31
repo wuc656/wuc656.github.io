@@ -6,6 +6,7 @@ import {
   loadFirebase,
   isFirebaseConfigured,
   isAdminUser,
+  setAuthSessionHint,
   type LoadedFirebase
 } from '../firebase'
 
@@ -243,6 +244,7 @@ onMounted(async () => {
     }
     unsubAuth = fb.authMod.onAuthStateChanged(fb.auth, (u) => {
       user.value = u
+      setAuthSessionHint(Boolean(u))
       authReady.value = true
       if (isAdminUser(u?.email)) {
         attachAdminStreams()
@@ -274,6 +276,7 @@ async function handleSignIn() {
 }
 
 async function handleSignOut() {
+  setAuthSessionHint(false)
   if (!fb) return
   await fb.authMod.signOut(fb.auth)
 }
