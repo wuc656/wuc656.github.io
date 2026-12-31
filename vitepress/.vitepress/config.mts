@@ -160,7 +160,7 @@ export default defineConfig({
       ['meta', { property: 'og:url', content: url }]
     ]
     if (pageData.relativePath === 'index.md') {
-      head.push(['link', { rel: 'preload', as: 'image', href: '/wuc656.png', fetchpriority: 'high' }])
+      head.push(['link', { rel: 'preload', as: 'image', href: '/wuc656.webp', fetchpriority: 'high' }])
     }
     return head
   },

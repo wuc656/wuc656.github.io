@@ -11,5 +11,8 @@ export default {
   enhanceApp({ app }) {
     googleAnalytics({ id: 'G-9BBBQKGV7Y' })
     app.component('CommentsBoard', defineAsyncComponent(() => import('./components/CommentsBoard.vue')))
+    app.component('PageStatsBar', defineAsyncComponent(() => import('./components/PageStatsBar.vue')))
+    app.component('HomeBento', defineAsyncComponent(() => import('./components/HomeBento.vue')))
+    app.component('AdminDashboard', defineAsyncComponent(() => import('./components/AdminDashboard.vue')))
   }
 }

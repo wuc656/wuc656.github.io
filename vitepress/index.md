@@ -9,7 +9,7 @@ hero:
   text: "吳彥東 / 東東"
   tagline: 全端軟體工程師，正在把 Delphi ERP 系統帶往 Go + Vue 的 Web 架構，也長期經營 Minecraft 伺服器與個人開源專案。(vitepress練習)
   image:
-    src: /wuc656.png
+    src: /wuc656.webp
     alt: 吳彥東頭像
   actions:
     - theme: brand
@@ -54,3 +54,5 @@ features:
     link: /links
     linkText: 取得聯絡方式
 ---
+
+<HomeBento />

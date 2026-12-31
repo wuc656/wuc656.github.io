@@ -9,6 +9,7 @@ outline: [2, 3]
 <div class="lead-panel">
   <h2>吳彥東（Yen-Tung Wu）</h2>
   <p>全端軟體工程師，目前在 CMIS 中程資訊顧問有限公司負責 ERP Web 化，主力技術為 Go、Vue 與 Delphi 既有系統維護。</p>
+  <button class="wuc-primary-btn wuc-print-btn" type="button" onclick="window.print()">列印 / 匯出 PDF 履歷</button>
 </div>
 
 [[toc]]

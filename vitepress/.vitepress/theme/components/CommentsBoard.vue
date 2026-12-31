@@ -24,8 +24,13 @@ interface CommentItem {
   ipMasked?: string
   fpHash?: string
   device?: string
+  adminReply?: string
+  adminReplyAt?: any
   createdAt?: any
 }
+
+const ANON_COOLDOWN_MS = 30_000
+const ANON_COOLDOWN_KEY = 'wuc656_last_anon_comment_ts'
 
 const route = useRoute()
 const user = ref<User | null>(null)
@@ -35,6 +40,9 @@ const submitting = ref(false)
 const errorMsg = ref('')
 const successMsg = ref('')
 const fpPreview = ref<{ ip: string; ipMasked: string; fpHash: string; device: string } | null>(null)
+const replyingId = ref<string | null>(null)
+const replyText = ref('')
+const savingReply = ref(false)
 
 const isAdmin = computed(() => isAdminUser(user.value?.email))
 const currentPath = computed(() => route.path || '/')
@@ -114,6 +122,19 @@ async function handleSignOut() {
   await fb.authMod.signOut(fb.auth)
 }
 
+function getAnonRemainingSeconds(): number {
+  try {
+    const last = Number(localStorage.getItem(ANON_COOLDOWN_KEY) || 0)
+    const elapsed = Date.now() - last
+    if (elapsed < ANON_COOLDOWN_MS) {
+      return Math.ceil((ANON_COOLDOWN_MS - elapsed) / 1000)
+    }
+  } catch {
+    return 0
+  }
+  return 0
+}
+
 async function submitComment() {
   if (!fb) {
     fb = await loadFirebase()
@@ -123,6 +144,13 @@ async function submitComment() {
   if (!content) {
     errorMsg.value = '請輸入留言內容'
     return
+  }
+  if (!user.value) {
+    const remain = getAnonRemainingSeconds()
+    if (remain > 0) {
+      errorMsg.value = `匿名留言冷卻中，請等待 ${remain} 秒後再送出。`
+      return
+    }
   }
   submitting.value = true
   errorMsg.value = ''
@@ -154,6 +182,11 @@ async function submitComment() {
         device: fp.device,
         createdAt: firestoreMod.serverTimestamp()
       })
+      try {
+        localStorage.setItem(ANON_COOLDOWN_KEY, String(Date.now()))
+      } catch {
+        // ignore storage failure
+      }
     }
     text.value = ''
     successMsg.value = '留言已送出！'
@@ -162,6 +195,36 @@ async function submitComment() {
     errorMsg.value = e?.message || '留言送出失敗，請確認 Firestore 規則'
   } finally {
     submitting.value = false
+  }
+}
+
+function startReply(c: CommentItem) {
+  if (replyingId.value === c.id) {
+    replyingId.value = null
+    replyText.value = ''
+  } else {
+    replyingId.value = c.id
+    replyText.value = c.adminReply || ''
+  }
+}
+
+async function saveReply(id: string) {
+  if (!fb || !isAdmin.value) return
+  savingReply.value = true
+  errorMsg.value = ''
+  try {
+    await fb.firestoreMod.updateDoc(fb.firestoreMod.doc(fb.db, 'comments', id), {
+      adminReply: replyText.value.trim(),
+      adminReplyAt: fb.firestoreMod.serverTimestamp()
+    })
+    replyingId.value = null
+    replyText.value = ''
+    successMsg.value = '站長回覆已儲存！'
+    setTimeout(() => (successMsg.value = ''), 2500)
+  } catch (e: any) {
+    errorMsg.value = e?.message || '回覆儲存失敗'
+  } finally {
+    savingReply.value = false
   }
 }
 
@@ -202,7 +265,7 @@ function formatTime(ts: any): string {
       <div>
         <h3>留言與交流</h3>
         <p>
-          登入 Google 可使用<strong>實名留言</strong>；未登入則會記錄 IP 與裝置指紋雜湊作為匿名紀錄。
+          登入 Google 可使用<strong>實名留言</strong>；未登入則會記錄 IP 與裝置指紋雜湊作為匿名紀錄（間隔 30 秒）。
         </p>
       </div>
       <div class="wuc-comments-auth">
@@ -269,6 +332,14 @@ function formatTime(ts: any): string {
             <div class="wuc-comment-right">
               <span class="wuc-notice-time">{{ formatTime(c.createdAt) }}</span>
               <button
+                v-if="isAdmin"
+                class="wuc-action-link"
+                type="button"
+                @click="startReply(c)"
+              >
+                {{ replyingId === c.id ? '取消' : c.adminReply ? '編輯回覆' : '回覆' }}
+              </button>
+              <button
                 v-if="canDelete(c)"
                 class="wuc-del-btn"
                 type="button"
@@ -283,6 +354,28 @@ function formatTime(ts: any): string {
             <span>IP：{{ isAdmin ? (c.ip || c.ipMasked) : (c.ipMasked || '隱藏') }}</span>
             <span v-if="c.fpHash">指紋：#{{ c.fpHash }}</span>
             <span v-if="c.device">裝置：{{ c.device }}</span>
+          </div>
+
+          <div v-if="c.adminReply && replyingId !== c.id" class="wuc-admin-reply">
+            <div class="wuc-admin-reply-head">
+              <span class="wuc-admin-pill">站長回覆</span>
+              <span v-if="c.adminReplyAt" class="wuc-notice-time">{{ formatTime(c.adminReplyAt) }}</span>
+            </div>
+            <p>{{ c.adminReply }}</p>
+          </div>
+
+          <div v-if="isAdmin && replyingId === c.id" class="wuc-reply-box">
+            <textarea
+              v-model="replyText"
+              rows="2"
+              maxlength="500"
+              placeholder="輸入站長回覆..."
+            />
+            <div class="wuc-reply-actions">
+              <button class="wuc-primary-btn" type="button" :disabled="savingReply" @click="saveReply(c.id)">
+                {{ savingReply ? '儲存中...' : '儲存回覆' }}
+              </button>
+            </div>
           </div>
         </article>
       </div>
