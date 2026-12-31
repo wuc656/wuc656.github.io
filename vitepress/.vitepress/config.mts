@@ -1,3 +1,5 @@
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { defineConfig } from 'vitepress'
 
 // https://vitepress.dev/reference/site-config
@@ -169,6 +171,23 @@ export default defineConfig({
       /<img([^>]*src="\/dong\.svg"[^>]*)>/g,
       (match, attrs) => (attrs.includes('width=') ? match : `<img${attrs} width="24" height="24">`)
     )
+  },
+  buildEnd(siteConfig) {
+    const assetsDir = join(siteConfig.outDir, 'assets')
+    if (!existsSync(assetsDir)) return
+    const iconCss = readdirSync(assetsDir).find((f) => /^vp-icons\..+\.css$/.test(f))
+    if (!iconCss) return
+    const cssText = readFileSync(join(assetsDir, iconCss), 'utf-8')
+    const targetTag = `<link rel="preload stylesheet" href="/assets/${iconCss}" as="style">`
+    const styleTag = `<style>${cssText}</style>`
+    for (const file of readdirSync(siteConfig.outDir)) {
+      if (!file.endsWith('.html')) continue
+      const htmlPath = join(siteConfig.outDir, file)
+      const html = readFileSync(htmlPath, 'utf-8')
+      if (html.includes(targetTag)) {
+        writeFileSync(htmlPath, html.replace(targetTag, styleTag))
+      }
+    }
   },
   sitemap: {
     hostname: 'https://wuc656.github.io'
