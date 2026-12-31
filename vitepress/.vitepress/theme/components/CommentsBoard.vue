@@ -34,6 +34,7 @@ const ANON_COOLDOWN_MS = 30_000
 const ANON_COOLDOWN_KEY = 'wuc656_last_anon_comment_ts'
 
 const route = useRoute()
+const boardRef = ref<HTMLElement | null>(null)
 const user = ref<User | null>(null)
 const comments = ref<CommentItem[]>([])
 const text = ref('')
@@ -51,6 +52,8 @@ const currentPath = computed(() => route.path || '/')
 let fb: LoadedFirebase | null = null
 let unsubAuth: Unsubscribe | null = null
 let unsubComments: Unsubscribe | null = null
+let observer: IntersectionObserver | null = null
+let started = false
 let unmounted = false
 
 function subscribeComments(path: string) {
@@ -77,7 +80,12 @@ function subscribeComments(path: string) {
   )
 }
 
-onMounted(async () => {
+async function initBoard() {
+  if (started || unmounted) return
+  started = true
+  observer?.disconnect()
+  observer = null
+
   const [loaded, fp] = await Promise.all([
     loadFirebase().catch((err) => {
       console.warn('[CommentsBoard] firebase load error:', err)
@@ -94,14 +102,32 @@ onMounted(async () => {
     setAuthSessionHint(Boolean(u))
   })
   subscribeComments(currentPath.value)
+}
+
+onMounted(() => {
+  if (typeof window === 'undefined' || !('IntersectionObserver' in window) || !boardRef.value) {
+    void initBoard()
+    return
+  }
+  observer = new IntersectionObserver(
+    (entries) => {
+      if (entries.some((e) => e.isIntersecting)) {
+        void initBoard()
+      }
+    },
+    { rootMargin: '250px' }
+  )
+  observer.observe(boardRef.value)
 })
 
 watch(currentPath, (next) => {
-  subscribeComments(next)
+  if (fb) subscribeComments(next)
 })
 
 onUnmounted(() => {
   unmounted = true
+  observer?.disconnect()
+  observer = null
   unsubAuth?.()
   unsubComments?.()
 })
@@ -280,7 +306,7 @@ function formatTime(ts: any): string {
 </script>
 
 <template>
-  <section class="wuc-comments" aria-label="留言板">
+  <section ref="boardRef" class="wuc-comments" aria-label="留言板">
     <div class="wuc-comments-head">
       <div>
         <h3>留言與交流</h3>

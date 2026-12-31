@@ -70,40 +70,96 @@ export interface PublicNotice {
   }
 }
 
+const NOTICES_CACHE_KEY = 'wuc656_notices_cache_v1'
+const NOTICES_CACHE_TTL_MS = 5 * 60 * 1000
+let noticesInFlight: Promise<PublicNotice[]> | null = null
+
+export function invalidatePublicNotificationsCache(): void {
+  if (typeof window === 'undefined') return
+  try {
+    sessionStorage.removeItem(NOTICES_CACHE_KEY)
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function hydrateNoticeDates(raw: any[]): PublicNotice[] {
+  return raw.map((item) => {
+    const ms = typeof item.createdAtMs === 'number' ? item.createdAtMs : NaN
+    return {
+      id: item.id || '',
+      title: item.title || '',
+      body: item.body || '',
+      level: item.level || 'info',
+      link: item.link || '',
+      authorEmail: item.authorEmail || '',
+      createdAt: Number.isFinite(ms)
+        ? { toDate: () => new Date(ms), toMillis: () => ms }
+        : undefined
+    }
+  })
+}
+
 export async function fetchPublicNotifications(pageSize = 20): Promise<PublicNotice[]> {
   if (typeof window === 'undefined' || !isFirebaseConfigured) return []
+
   try {
-    const url =
-      `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(firebaseConfig.projectId)}` +
-      `/databases/(default)/documents/notifications?orderBy=createdAt%20desc&pageSize=${pageSize}`
-    const res = await fetch(url)
-    if (!res.ok) return []
-    const json = await res.json()
-    if (!Array.isArray(json.documents)) return []
-    return json.documents.map((doc: any) => {
-      const f = doc.fields || {}
-      const ts = f.createdAt?.timestampValue
-      const ms = ts ? Date.parse(ts) : NaN
-      const rawLevel = f.level?.stringValue
-      const level: PublicNotice['level'] =
-        rawLevel === 'success' || rawLevel === 'warning' || rawLevel === 'important'
-          ? rawLevel
-          : 'info'
-      return {
-        id: String(doc.name || '').split('/').pop() || '',
-        title: f.title?.stringValue || '',
-        body: f.body?.stringValue || '',
-        level,
-        link: f.link?.stringValue || '',
-        authorEmail: f.authorEmail?.stringValue || '',
-        createdAt: Number.isFinite(ms)
-          ? { toDate: () => new Date(ms), toMillis: () => ms }
-          : undefined
+    const cachedRaw = sessionStorage.getItem(NOTICES_CACHE_KEY)
+    if (cachedRaw) {
+      const parsed = JSON.parse(cachedRaw)
+      if (parsed && typeof parsed.ts === 'number' && Date.now() - parsed.ts < NOTICES_CACHE_TTL_MS && Array.isArray(parsed.items)) {
+        return hydrateNoticeDates(parsed.items).slice(0, pageSize)
       }
-    })
+    }
   } catch {
-    return []
+    // ignore cache parse errors
   }
+
+  if (!noticesInFlight) {
+    noticesInFlight = (async () => {
+      try {
+        const url =
+          `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(firebaseConfig.projectId)}` +
+          `/databases/(default)/documents/notifications?orderBy=createdAt%20desc&pageSize=20`
+        const res = await fetch(url)
+        if (!res.ok) return []
+        const json = await res.json()
+        if (!Array.isArray(json.documents)) return []
+        const serializable = json.documents.map((doc: any) => {
+          const f = doc.fields || {}
+          const ts = f.createdAt?.timestampValue
+          const ms = ts ? Date.parse(ts) : NaN
+          const rawLevel = f.level?.stringValue
+          const level: PublicNotice['level'] =
+            rawLevel === 'success' || rawLevel === 'warning' || rawLevel === 'important'
+              ? rawLevel
+              : 'info'
+          return {
+            id: String(doc.name || '').split('/').pop() || '',
+            title: f.title?.stringValue || '',
+            body: f.body?.stringValue || '',
+            level,
+            link: f.link?.stringValue || '',
+            authorEmail: f.authorEmail?.stringValue || '',
+            createdAtMs: Number.isFinite(ms) ? ms : null
+          }
+        })
+        try {
+          sessionStorage.setItem(NOTICES_CACHE_KEY, JSON.stringify({ ts: Date.now(), items: serializable }))
+        } catch {
+          // ignore storage errors
+        }
+        return hydrateNoticeDates(serializable)
+      } catch {
+        return []
+      } finally {
+        noticesInFlight = null
+      }
+    })()
+  }
+
+  const all = await noticesInFlight
+  return all.slice(0, pageSize)
 }
 
 export function isAdminUser(email?: string | null): boolean {

@@ -4,6 +4,7 @@ import type { User } from 'firebase/auth'
 import type { Unsubscribe } from 'firebase/firestore'
 import {
   loadFirebase,
+  invalidatePublicNotificationsCache,
   isFirebaseConfigured,
   isAdminUser,
   setAuthSessionHint,
@@ -403,6 +404,7 @@ async function publishNotice() {
       authorEmail: user.value?.email || '',
       createdAt: fb.firestoreMod.serverTimestamp()
     })
+    invalidatePublicNotificationsCache()
     form.value = { title: '', body: '', level: 'info', link: '', pinned: false }
     flashOk('通知已發佈！')
   } catch (e: any) {
@@ -441,6 +443,7 @@ async function saveEditNotice(id: string) {
       link: editNoticeForm.value.link.trim(),
       pinned: editNoticeForm.value.pinned
     })
+    invalidatePublicNotificationsCache()
     editingNoticeId.value = null
     flashOk('通知已更新')
   } catch (e: any) {
@@ -454,6 +457,7 @@ async function togglePinNotice(n: NoticeItem) {
     await fb.firestoreMod.updateDoc(fb.firestoreMod.doc(fb.db, 'notifications', n.id), {
       pinned: !n.pinned
     })
+    invalidatePublicNotificationsCache()
     flashOk(n.pinned ? '已取消置頂' : '已置頂通知')
   } catch (e: any) {
     errorMsg.value = e?.message || '更新置頂狀態失敗'
@@ -464,6 +468,7 @@ async function deleteNotice(id: string) {
   if (!fb || !isAdmin.value) return
   try {
     await fb.firestoreMod.deleteDoc(fb.firestoreMod.doc(fb.db, 'notifications', id))
+    invalidatePublicNotificationsCache()
     flashOk('已刪除通知')
   } catch (e: any) {
     errorMsg.value = e?.message || '刪除通知失敗'

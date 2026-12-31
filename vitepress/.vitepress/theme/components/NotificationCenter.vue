@@ -5,6 +5,7 @@ import type { Unsubscribe } from 'firebase/firestore'
 import {
   loadFirebase,
   fetchPublicNotifications,
+  invalidatePublicNotificationsCache,
   isFirebaseConfigured,
   isAdminUser,
   hasAuthSessionHint,
@@ -294,6 +295,7 @@ async function publishNotice() {
       authorEmail: user.value?.email || '',
       createdAt: firestoreMod.serverTimestamp()
     })
+    invalidatePublicNotificationsCache()
     form.value = { title: '', body: '', level: 'info', link: '' }
   } catch (e: any) {
     errorMsg.value = e?.message || '發佈失敗，請確認 Firestore 規則與網路'
@@ -307,6 +309,7 @@ async function removeNotice(id: string) {
   if (!fb || !isAdmin.value) return
   try {
     await fb.firestoreMod.deleteDoc(fb.firestoreMod.doc(fb.db, 'notifications', id))
+    invalidatePublicNotificationsCache()
   } catch (e: any) {
     errorMsg.value = e?.message || '刪除失敗'
   }

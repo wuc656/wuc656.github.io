@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { useRoute } from 'vitepress'
-import type { Unsubscribe } from 'firebase/firestore'
 import { loadFirebase, isFirebaseConfigured, type LoadedFirebase } from '../firebase'
+
+const VIEW_TTL_MS = 24 * 60 * 60 * 1000
 
 const route = useRoute()
 const views = ref<number>(0)
@@ -18,7 +19,6 @@ function docIdForPath(path: string): string {
 }
 
 let fb: LoadedFirebase | null = null
-let unsub: Unsubscribe | null = null
 let unmounted = false
 
 function readLikedLocal(id: string): boolean {
@@ -29,45 +29,44 @@ function readLikedLocal(id: string): boolean {
   }
 }
 
-async function trackAndSubscribe(path: string) {
-  unsub?.()
+function shouldCountView(id: string): boolean {
+  try {
+    const raw = Number(localStorage.getItem(`wuc656_viewed_${id}`) || 0)
+    return !raw || Date.now() - raw >= VIEW_TTL_MS
+  } catch {
+    return true
+  }
+}
+
+async function trackAndFetch(path: string) {
   const id = docIdForPath(path)
   hasLiked.value = readLikedLocal(id)
   if (!fb) return
   const { db, firestoreMod } = fb
   const refDoc = firestoreMod.doc(db, 'page_stats', id)
 
-  unsub = firestoreMod.onSnapshot(
-    refDoc,
-    (snap) => {
-      if (snap.exists()) {
-        const d = snap.data() as { views?: number; likes?: number }
-        views.value = typeof d.views === 'number' ? d.views : 0
-        likes.value = typeof d.likes === 'number' ? d.likes : 0
-      } else {
-        views.value = 0
-        likes.value = 0
-      }
-    },
-    () => {
-      // ignore read errors silently
-    }
-  )
-
-  const sessKey = `wuc656_viewed_${id}`
-  let alreadyViewed = false
   try {
-    alreadyViewed = sessionStorage.getItem(sessKey) === '1'
+    const snap = await firestoreMod.getDoc(refDoc)
+    if (unmounted) return
+    if (snap.exists()) {
+      const d = snap.data() as { views?: number; likes?: number }
+      views.value = typeof d.views === 'number' ? d.views : 0
+      likes.value = typeof d.likes === 'number' ? d.likes : 0
+    } else {
+      views.value = 0
+      likes.value = 0
+    }
   } catch {
-    alreadyViewed = false
+    // ignore read errors silently
   }
 
-  if (!alreadyViewed) {
+  if (shouldCountView(id)) {
     try {
-      sessionStorage.setItem(sessKey, '1')
+      localStorage.setItem(`wuc656_viewed_${id}`, String(Date.now()))
     } catch {
       // ignore
     }
+    views.value += 1
     try {
       await firestoreMod.setDoc(
         refDoc,
@@ -104,6 +103,7 @@ async function handleLike() {
       },
       { merge: true }
     )
+    likes.value += 1
     hasLiked.value = true
     try {
       localStorage.setItem(`wuc656_liked_${id}`, '1')
@@ -122,19 +122,18 @@ onMounted(async () => {
   try {
     fb = await loadFirebase()
     if (unmounted || !fb) return
-    await trackAndSubscribe(currentPath.value)
+    await trackAndFetch(currentPath.value)
   } catch {
     // ignore
   }
 })
 
 watch(currentPath, (next) => {
-  if (fb) void trackAndSubscribe(next)
+  if (fb) void trackAndFetch(next)
 })
 
 onUnmounted(() => {
   unmounted = true
-  unsub?.()
 })
 </script>
 
