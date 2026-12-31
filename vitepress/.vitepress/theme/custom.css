@@ -129,12 +129,19 @@ html { scroll-behavior: smooth; }
   color: var(--vp-c-brand-1);
   font-weight: 700;
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .wuc-avatar-btn img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  display: block;
+}
+
+.wuc-avatar-btn svg {
   display: block;
 }
 
