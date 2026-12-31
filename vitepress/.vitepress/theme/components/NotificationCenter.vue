@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import type { User } from 'firebase/auth'
-import type { Unsubscribe } from 'firebase/firestore'
 import {
   loadFirebase,
+  subscribeAuthState,
   isFirebaseConfigured,
   isAdminUser,
   hasAuthSessionHint,
@@ -14,8 +14,11 @@ import {
 const vapidPublicKey = import.meta.env.VITE_WEB_PUSH_VAPID_PUBLIC_KEY || ''
 
 const user = ref<User | null>(null)
+const authRestoring = ref(false)
 const signingIn = ref(false)
 const authToast = ref('')
+const menuOpen = ref(false)
+const menuWrapRef = ref<HTMLElement | null>(null)
 
 const pushSupported = ref(false)
 const pushSubscribed = ref(false)
@@ -25,7 +28,7 @@ const isAdmin = computed(() => isAdminUser(user.value?.email))
 
 let fb: LoadedFirebase | null = null
 let fbInitPromise: Promise<void> | null = null
-let unsubAuth: Unsubscribe | null = null
+let unsubAuth: (() => void) | null = null
 let unmounted = false
 
 function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
@@ -54,14 +57,10 @@ function ensureFirebase(): Promise<void> {
     .then((loaded) => {
       if (!loaded || unmounted) return
       fb = loaded
-      const { auth, authMod } = loaded
-      unsubAuth = authMod.onAuthStateChanged(auth, (u) => {
-        user.value = u
-        setAuthSessionHint(Boolean(u))
-      })
     })
     .catch((err) => {
       fbInitPromise = null
+      authRestoring.value = false
       console.warn('[Auth] firebase load error:', err)
     })
   return fbInitPromise
@@ -86,16 +85,39 @@ async function checkPushState() {
   }
 }
 
+function onOutsideClick(e: MouseEvent) {
+  if (!menuOpen.value) return
+  if (menuWrapRef.value && !menuWrapRef.value.contains(e.target as Node)) {
+    menuOpen.value = false
+  }
+}
+
+function onKeydown(e: KeyboardEvent) {
+  if (e.key === 'Escape' && menuOpen.value) {
+    menuOpen.value = false
+  }
+}
+
 onMounted(() => {
+  unsubAuth = subscribeAuthState((u) => {
+    user.value = u
+    authRestoring.value = false
+    if (!u) menuOpen.value = false
+  })
   if (isFirebaseConfigured && typeof window !== 'undefined' && hasAuthSessionHint()) {
+    authRestoring.value = true
     void ensureFirebase()
   }
+  document.addEventListener('click', onOutsideClick)
+  document.addEventListener('keydown', onKeydown)
   void checkPushState()
 })
 
 onUnmounted(() => {
   unmounted = true
   unsubAuth?.()
+  document.removeEventListener('click', onOutsideClick)
+  document.removeEventListener('keydown', onKeydown)
 })
 
 function showToast(msg: string) {
@@ -181,7 +203,11 @@ async function handleSignIn() {
 }
 
 async function handleSignOut() {
+  menuOpen.value = false
   setAuthSessionHint(false)
+  if (!fb) {
+    fb = await loadFirebase()
+  }
   if (!fb) return
   await fb.authMod.signOut(fb.auth)
 }
@@ -206,7 +232,7 @@ async function handleSignOut() {
     </button>
 
     <button
-      v-if="isFirebaseConfigured && !user"
+      v-if="isFirebaseConfigured && !user && !authRestoring"
       class="wuc-auth-btn"
       type="button"
       :disabled="signingIn"
@@ -217,16 +243,56 @@ async function handleSignOut() {
       {{ signingIn ? '登入中...' : '登入' }}
     </button>
 
-    <button
-      v-else-if="user"
-      class="wuc-avatar-btn"
-      type="button"
-      :title="`${user.displayName || user.email}${isAdmin ? ' (管理員)' : ''} · 點擊登出`"
-      @click="handleSignOut"
-    >
-      <img v-if="user.photoURL" :src="user.photoURL" :alt="user.displayName || 'User'" />
-      <span v-else>{{ (user.displayName || user.email || 'U').slice(0, 1).toUpperCase() }}</span>
-    </button>
+    <div v-else-if="user" ref="menuWrapRef" class="wuc-account-wrap">
+      <button
+        class="wuc-avatar-btn"
+        type="button"
+        aria-label="帳號選單"
+        aria-haspopup="menu"
+        :aria-expanded="menuOpen"
+        :title="`${user.displayName || user.email}${isAdmin ? ' (站長)' : ''} · 開啟帳號選單`"
+        @click="menuOpen = !menuOpen"
+      >
+        <img v-if="user.photoURL" :src="user.photoURL" :alt="user.displayName || 'User'" />
+        <span v-else>{{ (user.displayName || user.email || 'U').slice(0, 1).toUpperCase() }}</span>
+      </button>
+
+      <div v-if="menuOpen" class="wuc-account-menu" role="menu">
+        <div class="wuc-account-info">
+          <div class="wuc-account-name">
+            <span>{{ user.displayName || '已登入使用者' }}</span>
+            <span v-if="isAdmin" class="wuc-role-badge">站長</span>
+          </div>
+          <div class="wuc-account-email">{{ user.email }}</div>
+        </div>
+        <a
+          v-if="isAdmin"
+          class="wuc-menu-item"
+          role="menuitem"
+          href="/admin#notices"
+          @click="menuOpen = false"
+        >
+          🔔 Web Push 通知管理
+        </a>
+        <a
+          v-if="isAdmin"
+          class="wuc-menu-item"
+          role="menuitem"
+          href="/admin"
+          @click="menuOpen = false"
+        >
+          🛠️ 站長管理後台
+        </a>
+        <button
+          class="wuc-menu-item wuc-menu-danger"
+          role="menuitem"
+          type="button"
+          @click="handleSignOut"
+        >
+          登出帳號
+        </button>
+      </div>
+    </div>
 
     <div
       v-if="authToast"

@@ -181,6 +181,94 @@ html { scroll-behavior: smooth; }
   display: block;
 }
 
+.wuc-account-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.wuc-account-menu {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  min-width: 220px;
+  z-index: 110;
+  padding: 6px;
+  border-radius: 12px;
+  border: 1px solid var(--vp-c-divider);
+  background: var(--vp-c-bg);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.wuc-account-info {
+  padding: 8px 10px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--vp-c-divider);
+}
+
+.wuc-account-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--vp-c-text-1);
+}
+
+.wuc-account-email {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--vp-c-text-2);
+  word-break: break-all;
+}
+
+.wuc-role-badge {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--vp-c-brand-soft);
+  color: var(--vp-c-brand-1);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.wuc-menu-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--vp-c-text-1);
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.wuc-menu-item:hover {
+  background: var(--vp-c-bg-soft);
+}
+
+.wuc-menu-item:focus-visible {
+  outline: 2px solid var(--vp-c-brand-1);
+  outline-offset: -2px;
+}
+
+.wuc-menu-danger {
+  color: #b91c1c;
+}
+
+.dark .wuc-menu-danger {
+  color: #f87171;
+}
+
 .wuc-drawer {
   position: fixed;
   top: 0;

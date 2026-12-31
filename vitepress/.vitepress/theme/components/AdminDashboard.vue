@@ -4,6 +4,7 @@ import type { User } from 'firebase/auth'
 import type { Unsubscribe } from 'firebase/firestore'
 import {
   loadFirebase,
+  subscribeAuthState,
   invalidatePublicNotificationsCache,
   isFirebaseConfigured,
   isAdminUser,
@@ -350,20 +351,28 @@ async function sendWebPush() {
   }
 }
 
+function syncTabFromUrl() {
+  if (typeof window === 'undefined') return
+  const hashTab = window.location.hash.replace(/^#/, '')
+  const queryTab = new URLSearchParams(window.location.search).get('tab') || ''
+  const candidate = hashTab || queryTab
+  if (candidate === 'overview' || candidate === 'comments' || candidate === 'notices' || candidate === 'security') {
+    activeTab.value = candidate
+  }
+}
+
 onMounted(async () => {
+  syncTabFromUrl()
+  if (typeof window !== 'undefined') {
+    window.addEventListener('hashchange', syncTabFromUrl)
+  }
   if (!isFirebaseConfigured) {
     authReady.value = true
     return
   }
   try {
-    fb = await loadFirebase()
-    if (unmounted || !fb) {
-      authReady.value = true
-      return
-    }
-    unsubAuth = fb.authMod.onAuthStateChanged(fb.auth, (u) => {
+    unsubAuth = subscribeAuthState((u) => {
       user.value = u
-      setAuthSessionHint(Boolean(u))
       authReady.value = true
       if (isAdminUser(u?.email)) {
         attachAdminStreams()
@@ -371,6 +380,11 @@ onMounted(async () => {
         detachData()
       }
     })
+    fb = await loadFirebase()
+    if (unmounted || !fb) {
+      authReady.value = true
+      return
+    }
   } catch (e: any) {
     authReady.value = true
     errorMsg.value = e?.message || '載入 Firebase 失敗'
@@ -379,6 +393,9 @@ onMounted(async () => {
 
 onUnmounted(() => {
   unmounted = true
+  if (typeof window !== 'undefined') {
+    window.removeEventListener('hashchange', syncTabFromUrl)
+  }
   unsubAuth?.()
   detachData()
 })
@@ -783,7 +800,7 @@ const levelLabel: Record<string, string> = {
           :aria-selected="activeTab === 'notices'"
           @click="activeTab = 'notices'"
         >
-          通知管理（{{ notices.length }}）
+          推播與通知（{{ pushSubs.length }} 訂閱）
         </button>
         <button
           class="wuc-tab-btn"

@@ -1,5 +1,5 @@
 import type { FirebaseApp } from 'firebase/app'
-import type { Auth, GoogleAuthProvider } from 'firebase/auth'
+import type { Auth, GoogleAuthProvider, User } from 'firebase/auth'
 import type { Firestore } from 'firebase/firestore'
 
 export const ADMIN_EMAIL = 'wuc656@gmail.com'
@@ -29,7 +29,22 @@ export interface LoadedFirebase {
   firestoreMod: typeof import('firebase/firestore')
 }
 
+type AuthListener = (user: User | null) => void
+
 let firebasePromise: Promise<LoadedFirebase | null> | null = null
+const authListeners = new Set<AuthListener>()
+let currentAuthUser: User | null = null
+let authInitialized = false
+
+export function subscribeAuthState(listener: AuthListener): () => void {
+  authListeners.add(listener)
+  if (authInitialized) {
+    listener(currentAuthUser)
+  }
+  return () => {
+    authListeners.delete(listener)
+  }
+}
 
 export function loadFirebase(): Promise<LoadedFirebase | null> {
   if (typeof window === 'undefined' || !isFirebaseConfigured) {
@@ -48,6 +63,12 @@ export function loadFirebase(): Promise<LoadedFirebase | null> {
       const db = firestoreMod.getFirestore(app)
       const googleProvider = new authMod.GoogleAuthProvider()
       googleProvider.setCustomParameters({ prompt: 'select_account' })
+      authMod.onAuthStateChanged(auth, (u) => {
+        currentAuthUser = u
+        authInitialized = true
+        setAuthSessionHint(Boolean(u))
+        authListeners.forEach((fn) => fn(u))
+      })
       return { app, auth, db, googleProvider, authMod, firestoreMod }
     }).catch((err) => {
       firebasePromise = null
