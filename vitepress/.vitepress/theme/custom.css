@@ -732,7 +732,11 @@ html { scroll-behavior: smooth; }
 
 .wuc-mc-badge.online {
   background: rgba(16, 185, 129, 0.16);
-  color: #10b981;
+  color: #047857;
+}
+
+.dark .wuc-mc-badge.online {
+  color: #34d399;
 }
 
 .wuc-mc-metrics {
@@ -798,7 +802,7 @@ html { scroll-behavior: smooth; }
   display: inline-flex;
   gap: 6px;
   font-size: 11px;
-  color: var(--vp-c-text-3);
+  color: var(--vp-c-text-2);
   white-space: nowrap;
 }
 

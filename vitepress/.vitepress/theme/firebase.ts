@@ -57,6 +57,55 @@ export function loadFirebase(): Promise<LoadedFirebase | null> {
   return firebasePromise
 }
 
+export interface PublicNotice {
+  id: string
+  title: string
+  body: string
+  level: 'info' | 'success' | 'warning' | 'important'
+  link?: string
+  authorEmail?: string
+  createdAt?: {
+    toDate: () => Date
+    toMillis: () => number
+  }
+}
+
+export async function fetchPublicNotifications(pageSize = 20): Promise<PublicNotice[]> {
+  if (typeof window === 'undefined' || !isFirebaseConfigured) return []
+  try {
+    const url =
+      `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(firebaseConfig.projectId)}` +
+      `/databases/(default)/documents/notifications?orderBy=createdAt%20desc&pageSize=${pageSize}`
+    const res = await fetch(url)
+    if (!res.ok) return []
+    const json = await res.json()
+    if (!Array.isArray(json.documents)) return []
+    return json.documents.map((doc: any) => {
+      const f = doc.fields || {}
+      const ts = f.createdAt?.timestampValue
+      const ms = ts ? Date.parse(ts) : NaN
+      const rawLevel = f.level?.stringValue
+      const level: PublicNotice['level'] =
+        rawLevel === 'success' || rawLevel === 'warning' || rawLevel === 'important'
+          ? rawLevel
+          : 'info'
+      return {
+        id: String(doc.name || '').split('/').pop() || '',
+        title: f.title?.stringValue || '',
+        body: f.body?.stringValue || '',
+        level,
+        link: f.link?.stringValue || '',
+        authorEmail: f.authorEmail?.stringValue || '',
+        createdAt: Number.isFinite(ms)
+          ? { toDate: () => new Date(ms), toMillis: () => ms }
+          : undefined
+      }
+    })
+  } catch {
+    return []
+  }
+}
+
 export function isAdminUser(email?: string | null): boolean {
   return Boolean(email && email.toLowerCase() === ADMIN_EMAIL.toLowerCase())
 }

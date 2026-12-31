@@ -1,14 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted } from 'vue'
-import { loadFirebase, isFirebaseConfigured } from '../firebase'
-
-interface NoticePreview {
-  id: string
-  title: string
-  body: string
-  level: string
-  createdAt?: any
-}
+import { data as repos } from '../repos.data'
+import { fetchPublicNotifications, isFirebaseConfigured, type PublicNotice } from '../firebase'
 
 interface McStatus {
   online: boolean
@@ -18,20 +11,9 @@ interface McStatus {
   loading: boolean
 }
 
-interface RepoItem {
-  id: number
-  name: string
-  description: string | null
-  html_url: string
-  language: string | null
-  stargazers_count: number
-}
-
-const latestNotice = ref<NoticePreview | null>(null)
+const latestNotice = ref<PublicNotice | null>(null)
 const noticeLoaded = ref(false)
 const mc = ref<McStatus>({ online: false, loading: true })
-const repos = ref<RepoItem[]>([])
-const reposLoading = ref(true)
 
 let unmounted = false
 
@@ -53,47 +35,15 @@ async function fetchMcStatus() {
   }
 }
 
-async function fetchRepos() {
-  try {
-    const res = await fetch('https://api.github.com/users/wuc656/repos?sort=updated&per_page=4')
-    if (!res.ok) throw new Error('github')
-    const data = await res.json()
-    if (unmounted) return
-    if (Array.isArray(data)) {
-      repos.value = data.slice(0, 4).map((r: any) => ({
-        id: r.id,
-        name: r.name,
-        description: r.description,
-        html_url: r.html_url,
-        language: r.language,
-        stargazers_count: r.stargazers_count || 0
-      }))
-    }
-  } catch {
-    // ignore fetch error
-  } finally {
-    if (!unmounted) reposLoading.value = false
-  }
-}
-
 async function fetchLatestNotice() {
   if (!isFirebaseConfigured) {
     noticeLoaded.value = true
     return
   }
   try {
-    const loaded = await loadFirebase()
-    if (!loaded || unmounted) return
-    const { db, firestoreMod } = loaded
-    const q = firestoreMod.query(
-      firestoreMod.collection(db, 'notifications'),
-      firestoreMod.orderBy('createdAt', 'desc'),
-      firestoreMod.limit(1)
-    )
-    const snap = await firestoreMod.getDocs(q)
-    if (!unmounted && !snap.empty) {
-      const d = snap.docs[0]
-      latestNotice.value = { id: d.id, ...(d.data() as Omit<NoticePreview, 'id'>) }
+    const list = await fetchPublicNotifications(1)
+    if (!unmounted && list.length > 0) {
+      latestNotice.value = list[0]
     }
   } catch {
     // ignore
@@ -113,7 +63,6 @@ let timerHandle: ReturnType<typeof setTimeout> | null = null
 
 onMounted(() => {
   void fetchMcStatus()
-  void fetchRepos()
 
   if ('requestIdleCallback' in window) {
     idleHandle = (window as any).requestIdleCallback(() => {
@@ -192,8 +141,7 @@ onUnmounted(() => {
             @wuc656
           </a>
         </div>
-        <div v-if="reposLoading" class="wuc-bento-muted">讀取專案中...</div>
-        <div v-else-if="repos.length === 0" class="wuc-bento-muted">暫時無法讀取 GitHub 專案清單。</div>
+        <div v-if="repos.length === 0" class="wuc-bento-muted">暫時無法讀取 GitHub 專案清單。</div>
         <ul v-else class="wuc-repo-list">
           <li v-for="r in repos" :key="r.id">
             <a :href="r.html_url" target="_blank" rel="noopener noreferrer">

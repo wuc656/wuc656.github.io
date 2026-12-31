@@ -4,6 +4,7 @@ import type { User } from 'firebase/auth'
 import type { Unsubscribe } from 'firebase/firestore'
 import {
   loadFirebase,
+  fetchPublicNotifications,
   isFirebaseConfigured,
   isAdminUser,
   type LoadedFirebase
@@ -145,18 +146,26 @@ onMounted(() => {
   }
 
   if (isFirebaseConfigured && typeof window !== 'undefined') {
+    const loadInitialNotices = () => {
+      void fetchPublicNotifications(20).then((items) => {
+        if (!unmounted && !open.value && !initialLoadDone) {
+          notices.value = items
+          initialLoadDone = true
+        }
+      })
+    }
     if ('requestIdleCallback' in window) {
       idleHandle = (window as any).requestIdleCallback(
         () => {
           idleHandle = null
-          void ensureFirebase()
+          loadInitialNotices()
         },
         { timeout: 2500 }
       )
     } else {
       timeoutHandle = setTimeout(() => {
         timeoutHandle = null
-        void ensureFirebase()
+        loadInitialNotices()
       }, 1500)
     }
   }
