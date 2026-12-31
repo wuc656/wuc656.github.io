@@ -164,6 +164,12 @@ export default defineConfig({
     }
     return head
   },
+  transformHtml(code) {
+    return code.replace(
+      /<img([^>]*src="\/dong\.svg"[^>]*)>/g,
+      (match, attrs) => (attrs.includes('width=') ? match : `<img${attrs} width="24" height="24">`)
+    )
+  },
   sitemap: {
     hostname: 'https://wuc656.github.io'
   },

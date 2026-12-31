@@ -138,7 +138,7 @@ onUnmounted(() => {
           <span class="wuc-bento-icon" aria-hidden="true">📦</span>
           <h3>GitHub 最新更新</h3>
           <a class="wuc-bento-head-link" href="https://github.com/wuc656" target="_blank" rel="noopener noreferrer">
-            @wuc656
+            前往 GitHub →
           </a>
         </div>
         <div v-if="repos.length === 0" class="wuc-bento-muted">暫時無法讀取 GitHub 專案清單。</div>
