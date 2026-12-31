@@ -117,7 +117,7 @@ onUnmounted(() => {
           </a>
           <a class="wuc-quick-item" href="/admin">
             <strong>🛠️ 站長後台</strong>
-            <span>通知與留言管理</span>
+            <span>推播與留言管理</span>
           </a>
         </div>
       </article>

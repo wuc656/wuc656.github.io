@@ -198,9 +198,10 @@ export default defineConfig({
     }
 
     const profilePages = new Set(['wuc656.md', 'about.md', 'resume.md', 'career.md'])
+    const noindexPages = new Set(['admin.md', 'api-examples.md', 'test.md'])
     let pageNode: Record<string, unknown>
 
-    if (pageData.relativePath === 'admin.md') {
+    if (noindexPages.has(pageData.relativePath)) {
       head.push(['meta', { name: 'robots', content: 'noindex, nofollow' }])
       pageNode = {
         '@type': 'WebPage',
@@ -281,7 +282,9 @@ export default defineConfig({
     }
   },
   sitemap: {
-    hostname: 'https://wuc656.github.io'
+    hostname: 'https://wuc656.github.io',
+    transformItems: (items) =>
+      items.filter((item) => !/^\/?(admin|api-examples|test)(\.html)?$/.test(item.url))
   },
   lastUpdated: true
 })

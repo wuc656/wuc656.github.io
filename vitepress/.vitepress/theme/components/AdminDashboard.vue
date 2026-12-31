@@ -5,7 +5,6 @@ import type { Unsubscribe } from 'firebase/firestore'
 import {
   loadFirebase,
   subscribeAuthState,
-  invalidatePublicNotificationsCache,
   isFirebaseConfigured,
   isAdminUser,
   setAuthSessionHint,
@@ -25,16 +24,6 @@ interface CommentItem {
   device?: string
   adminReply?: string
   adminReplyAt?: any
-  createdAt?: any
-}
-
-interface NoticeItem {
-  id: string
-  title: string
-  body: string
-  level: 'info' | 'success' | 'warning' | 'important'
-  link?: string
-  pinned?: boolean
   createdAt?: any
 }
 
@@ -60,12 +49,10 @@ const activeTab = ref<AdminTab>('overview')
 const user = ref<User | null>(null)
 const authReady = ref(false)
 const comments = ref<CommentItem[]>([])
-const notices = ref<NoticeItem[]>([])
 const pageStats = ref<PageStatItem[]>([])
 const blocks = ref<BlockItem[]>([])
 const errorMsg = ref('')
 const okMsg = ref('')
-const submitting = ref(false)
 
 // Overview sorting
 const statsSort = ref<'views' | 'likes'>('views')
@@ -76,23 +63,6 @@ const commentFilter = ref<CommentFilter>('all')
 const selectedIds = ref<string[]>([])
 const replyingId = ref<string | null>(null)
 const replyText = ref('')
-
-// Notice create & inline edit
-const form = ref({
-  title: '',
-  body: '',
-  level: 'info' as NoticeItem['level'],
-  link: '',
-  pinned: false
-})
-const editingNoticeId = ref<string | null>(null)
-const editNoticeForm = ref({
-  title: '',
-  body: '',
-  level: 'info' as NoticeItem['level'],
-  link: '',
-  pinned: false
-})
 
 // Blocklist form
 const blockForm = ref({
@@ -138,15 +108,6 @@ const filteredComments = computed(() => {
   })
 })
 
-const sortedNotices = computed(() => {
-  return [...notices.value].sort((a, b) => {
-    if (Boolean(a.pinned) !== Boolean(b.pinned)) return a.pinned ? -1 : 1
-    const am = a.createdAt?.toMillis?.() ?? 0
-    const bm = b.createdAt?.toMillis?.() ?? 0
-    return bm - am
-  })
-})
-
 const allFilteredSelected = computed(() => {
   if (filteredComments.value.length === 0) return false
   return filteredComments.value.every((c) => selectedIds.value.includes(c.id))
@@ -155,18 +116,15 @@ const allFilteredSelected = computed(() => {
 let fb: LoadedFirebase | null = null
 let unsubAuth: Unsubscribe | null = null
 let unsubComments: Unsubscribe | null = null
-let unsubNotices: Unsubscribe | null = null
 let unsubStats: Unsubscribe | null = null
 let unsubBlocks: Unsubscribe | null = null
 let unmounted = false
 
 function detachData() {
   unsubComments?.()
-  unsubNotices?.()
   unsubStats?.()
   unsubBlocks?.()
   unsubComments = null
-  unsubNotices = null
   unsubStats = null
   unsubBlocks = null
 }
@@ -188,17 +146,6 @@ function attachAdminStreams() {
     },
     (err) => {
       errorMsg.value = err.message
-    }
-  )
-
-  unsubNotices = firestoreMod.onSnapshot(
-    firestoreMod.query(
-      firestoreMod.collection(db, 'notifications'),
-      firestoreMod.orderBy('createdAt', 'desc'),
-      firestoreMod.limit(50)
-    ),
-    (snap) => {
-      notices.value = snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<NoticeItem, 'id'>) }))
     }
   )
 
@@ -520,96 +467,6 @@ async function quickBlockComment(c: CommentItem) {
   }
 }
 
-// Notices
-async function publishNotice() {
-  if (!fb || !isAdmin.value) return
-  if (!form.value.title.trim() || !form.value.body.trim()) {
-    errorMsg.value = '請填寫通知標題與內容'
-    return
-  }
-  submitting.value = true
-  errorMsg.value = ''
-  try {
-    await fb.firestoreMod.addDoc(fb.firestoreMod.collection(fb.db, 'notifications'), {
-      title: form.value.title.trim(),
-      body: form.value.body.trim(),
-      level: form.value.level,
-      link: form.value.link.trim(),
-      pinned: form.value.pinned,
-      authorEmail: user.value?.email || '',
-      createdAt: fb.firestoreMod.serverTimestamp()
-    })
-    invalidatePublicNotificationsCache()
-    form.value = { title: '', body: '', level: 'info', link: '', pinned: false }
-    flashOk('通知已發佈！')
-  } catch (e: any) {
-    errorMsg.value = e?.message || '發佈通知失敗'
-  } finally {
-    submitting.value = false
-  }
-}
-
-function startEditNotice(n: NoticeItem) {
-  if (editingNoticeId.value === n.id) {
-    editingNoticeId.value = null
-    return
-  }
-  editingNoticeId.value = n.id
-  editNoticeForm.value = {
-    title: n.title,
-    body: n.body,
-    level: n.level,
-    link: n.link || '',
-    pinned: Boolean(n.pinned)
-  }
-}
-
-async function saveEditNotice(id: string) {
-  if (!fb || !isAdmin.value) return
-  if (!editNoticeForm.value.title.trim() || !editNoticeForm.value.body.trim()) {
-    errorMsg.value = '標題與內容不可為空'
-    return
-  }
-  try {
-    await fb.firestoreMod.updateDoc(fb.firestoreMod.doc(fb.db, 'notifications', id), {
-      title: editNoticeForm.value.title.trim(),
-      body: editNoticeForm.value.body.trim(),
-      level: editNoticeForm.value.level,
-      link: editNoticeForm.value.link.trim(),
-      pinned: editNoticeForm.value.pinned
-    })
-    invalidatePublicNotificationsCache()
-    editingNoticeId.value = null
-    flashOk('通知已更新')
-  } catch (e: any) {
-    errorMsg.value = e?.message || '更新通知失敗'
-  }
-}
-
-async function togglePinNotice(n: NoticeItem) {
-  if (!fb || !isAdmin.value) return
-  try {
-    await fb.firestoreMod.updateDoc(fb.firestoreMod.doc(fb.db, 'notifications', n.id), {
-      pinned: !n.pinned
-    })
-    invalidatePublicNotificationsCache()
-    flashOk(n.pinned ? '已取消置頂' : '已置頂通知')
-  } catch (e: any) {
-    errorMsg.value = e?.message || '更新置頂狀態失敗'
-  }
-}
-
-async function deleteNotice(id: string) {
-  if (!fb || !isAdmin.value) return
-  try {
-    await fb.firestoreMod.deleteDoc(fb.firestoreMod.doc(fb.db, 'notifications', id))
-    invalidatePublicNotificationsCache()
-    flashOk('已刪除通知')
-  } catch (e: any) {
-    errorMsg.value = e?.message || '刪除通知失敗'
-  }
-}
-
 // Blocklist
 async function addBlock() {
   if (!fb || !isAdmin.value) return
@@ -664,19 +521,16 @@ function triggerDownload(content: string, filename: string, mime: string) {
   URL.revokeObjectURL(url)
 }
 
-function exportJson(kind: 'comments' | 'notifications' | 'page_stats' | 'all') {
+function exportJson(kind: 'comments' | 'page_stats' | 'all') {
   const stamp = new Date().toISOString().slice(0, 10)
   if (kind === 'comments') {
     triggerDownload(JSON.stringify(comments.value.map(serializeForExport), null, 2), `wuc656-comments-${stamp}.json`, 'application/json;charset=utf-8')
-  } else if (kind === 'notifications') {
-    triggerDownload(JSON.stringify(notices.value.map(serializeForExport), null, 2), `wuc656-notices-${stamp}.json`, 'application/json;charset=utf-8')
   } else if (kind === 'page_stats') {
     triggerDownload(JSON.stringify(pageStats.value.map(serializeForExport), null, 2), `wuc656-stats-${stamp}.json`, 'application/json;charset=utf-8')
   } else {
     const payload = {
       exportedAt: new Date().toISOString(),
       comments: comments.value.map(serializeForExport),
-      notifications: notices.value.map(serializeForExport),
       page_stats: pageStats.value.map(serializeForExport),
       blocked_visitors: blocks.value.map(serializeForExport)
     }
@@ -720,13 +574,6 @@ function formatTime(ts: any): string {
     minute: '2-digit'
   })
 }
-
-const levelLabel: Record<string, string> = {
-  info: '公告',
-  success: '更新',
-  warning: '提醒',
-  important: '重要'
-}
 </script>
 
 <template>
@@ -734,7 +581,7 @@ const levelLabel: Record<string, string> = {
     <header class="wuc-admin-header">
       <div>
         <h1>站長管理後台</h1>
-        <p>集中管理全站數據排行、留言審核回覆、置頂公告、封鎖名單與資料備份（僅限 <code>wuc656@gmail.com</code>）。</p>
+        <p>集中管理全站數據排行、留言審核回覆、Web Push 推播、封鎖名單與資料備份（僅限 <code>wuc656@gmail.com</code>）。</p>
       </div>
       <div v-if="user" class="wuc-signed-chip">
         <img v-if="user.photoURL" :src="user.photoURL" alt="" />
@@ -800,7 +647,7 @@ const levelLabel: Record<string, string> = {
           :aria-selected="activeTab === 'notices'"
           @click="activeTab = 'notices'"
         >
-          推播與通知（{{ pushSubs.length }} 訂閱）
+          Web Push 推播（{{ pushSubs.length }}）
         </button>
         <button
           class="wuc-tab-btn"
@@ -834,8 +681,8 @@ const levelLabel: Record<string, string> = {
             <strong>{{ unrepliedCount }}</strong>
           </div>
           <div class="wuc-metric-tile">
-            <span>公告數量</span>
-            <strong>{{ notices.length }}</strong>
+            <span>Web Push 訂閱數</span>
+            <strong>{{ pushSubs.length }}</strong>
           </div>
           <div class="wuc-metric-tile">
             <span>封鎖名單</span>
@@ -997,7 +844,7 @@ const levelLabel: Record<string, string> = {
         </div>
       </div>
 
-      <!-- Tab 3: Notices Management -->
+      <!-- Tab 3: Web Push Management -->
       <div v-show="activeTab === 'notices'" class="wuc-admin-section">
         <div class="wuc-admin-panel">
           <h2>Web Push 背景推播（訂閱者：{{ pushSubs.length }}）</h2>
@@ -1006,82 +853,13 @@ const levelLabel: Record<string, string> = {
             <input v-model="pushTitle" type="text" placeholder="推播標題" maxlength="80" />
             <textarea v-model="pushBody" rows="2" placeholder="輸入推播內容..." maxlength="200" />
             <input v-model="pushUrl" type="url" placeholder="點擊後開啟的連結（選填）" />
-            <div class="wuc-admin-row">
+            <div class="wuc-export-row">
               <button class="wuc-primary-btn" type="button" :disabled="pushSending" @click="sendWebPush">
                 {{ pushSending ? '發送中...' : '立即發送 Web Push' }}
               </button>
               <button class="wuc-auth-btn" type="button" @click="loadPushSubscriptions">重新整理訂閱數</button>
             </div>
             <p v-if="pushStatus" class="wuc-notice-time">{{ pushStatus }}</p>
-          </div>
-        </div>
-
-        <div class="wuc-admin-panel">
-          <h2>發佈新通知</h2>
-          <div class="wuc-admin-form">
-            <input v-model="form.title" type="text" placeholder="通知標題" maxlength="80" />
-            <textarea v-model="form.body" rows="3" placeholder="輸入通知內容..." maxlength="400" />
-            <div class="wuc-admin-row">
-              <select v-model="form.level">
-                <option value="info">公告</option>
-                <option value="success">更新</option>
-                <option value="warning">提醒</option>
-                <option value="important">重要</option>
-              </select>
-              <input v-model="form.link" type="url" placeholder="連結（選填）" />
-            </div>
-            <label class="wuc-check-label">
-              <input v-model="form.pinned" type="checkbox" />
-              置頂此通知
-            </label>
-            <button class="wuc-primary-btn" type="button" :disabled="submitting" @click="publishNotice">
-              {{ submitting ? '發佈中...' : '發佈通知' }}
-            </button>
-          </div>
-        </div>
-
-        <div class="wuc-admin-panel">
-          <h2>歷史通知列表</h2>
-          <div v-if="sortedNotices.length === 0" class="wuc-empty-box">尚無通知公告。</div>
-          <div v-else class="wuc-admin-list">
-            <article v-for="n in sortedNotices" :key="n.id" class="wuc-notice-card">
-              <template v-if="editingNoticeId !== n.id">
-                <div class="wuc-notice-meta">
-                  <span v-if="n.pinned" class="wuc-pin-pill">📌 置頂</span>
-                  <span class="wuc-level-pill" :data-level="n.level">{{ levelLabel[n.level] || '公告' }}</span>
-                  <span class="wuc-notice-time">{{ formatTime(n.createdAt) }}</span>
-                  <button class="wuc-action-link" type="button" @click="togglePinNotice(n)">
-                    {{ n.pinned ? '取消置頂' : '置頂' }}
-                  </button>
-                  <button class="wuc-action-link" type="button" @click="startEditNotice(n)">編輯</button>
-                  <button class="wuc-del-btn" type="button" @click="deleteNotice(n.id)">刪除</button>
-                </div>
-                <h4>{{ n.title }}</h4>
-                <p>{{ n.body }}</p>
-                <a v-if="n.link" :href="n.link" target="_blank" rel="noopener noreferrer">{{ n.link }}</a>
-              </template>
-              <div v-else class="wuc-admin-form">
-                <input v-model="editNoticeForm.title" type="text" placeholder="通知標題" maxlength="80" />
-                <textarea v-model="editNoticeForm.body" rows="3" placeholder="輸入通知內容..." maxlength="400" />
-                <div class="wuc-admin-row">
-                  <select v-model="editNoticeForm.level">
-                    <option value="info">公告</option>
-                    <option value="success">更新</option>
-                    <option value="warning">提醒</option>
-                    <option value="important">重要</option>
-                  </select>
-                  <input v-model="editNoticeForm.link" type="url" placeholder="連結（選填）" />
-                </div>
-                <label class="wuc-check-label">
-                  <input v-model="editNoticeForm.pinned" type="checkbox" />
-                  置頂此通知
-                </label>
-                <div class="wuc-reply-actions">
-                  <button class="wuc-auth-btn" type="button" @click="editingNoticeId = null">取消</button>
-                  <button class="wuc-primary-btn" type="button" @click="saveEditNotice(n.id)">儲存修改</button>
-                </div>
-              </div>
-            </article>
           </div>
         </div>
       </div>
@@ -1119,7 +897,6 @@ const levelLabel: Record<string, string> = {
             <button class="wuc-primary-btn" type="button" @click="exportJson('all')">匯出全部備份（JSON）</button>
             <button class="wuc-auth-btn" type="button" @click="exportCommentsCsv">匯出留言（CSV）</button>
             <button class="wuc-auth-btn" type="button" @click="exportJson('comments')">匯出留言（JSON）</button>
-            <button class="wuc-auth-btn" type="button" @click="exportJson('notifications')">匯出通知（JSON）</button>
             <button class="wuc-auth-btn" type="button" @click="exportJson('page_stats')">匯出統計（JSON）</button>
           </div>
         </div>
