@@ -171,6 +171,23 @@ async function submitComment() {
     } else {
       const fp = fpPreview.value || (await getVisitorFingerprint())
       fpPreview.value = fp
+      try {
+        const candidates = [fp.ip, fp.fpHash].filter((v) => v && v !== 'unknown' && v !== 'unavailable')
+        if (candidates.length > 0) {
+          const bq = firestoreMod.query(
+            firestoreMod.collection(db, 'blocked_visitors'),
+            firestoreMod.where('value', 'in', candidates)
+          )
+          const bSnap = await firestoreMod.getDocs(bq)
+          if (!bSnap.empty) {
+            errorMsg.value = '您的裝置或 IP 已被站長限制匿名留言，請改用 Google 登入。'
+            submitting.value = false
+            return
+          }
+        }
+      } catch {
+        // ignore blocklist read error so legitimate users are not broken
+      }
       await firestoreMod.addDoc(firestoreMod.collection(db, 'comments'), {
         pagePath: currentPath.value,
         text: content,

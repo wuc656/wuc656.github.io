@@ -52,5 +52,11 @@ service cloud.firestore {
         && request.resource.data.likes >= 0;
       allow delete: if isAdmin();
     }
+
+    // 匿名訪客封鎖名單（IP / 指紋雜湊）
+    match /blocked_visitors/{blockId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
   }
 }
