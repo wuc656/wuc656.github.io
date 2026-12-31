@@ -953,6 +953,57 @@ html { scroll-behavior: smooth; }
   margin-top: 12px;
 }
 
+/* Dual Comment System Tabs */
+.wuc-comment-tabs {
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid var(--vp-c-divider);
+}
+
+.wuc-tab-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.wuc-tab-btn {
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--vp-c-divider);
+  background: var(--vp-c-bg-soft);
+  color: var(--vp-c-text-2);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.wuc-tab-btn:hover {
+  border-color: var(--vp-c-brand-1);
+  color: var(--vp-c-brand-1);
+}
+
+.wuc-tab-btn.active {
+  border-color: var(--vp-c-brand-1);
+  background: var(--vp-c-brand-1);
+  color: #ffffff;
+}
+
+.dark .wuc-tab-btn.active {
+  color: #111827;
+}
+
+.wuc-comment-tabs .wuc-comments {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: none;
+}
+
+.wuc-giscus-wrap {
+  min-height: 160px;
+}
+
 /* Resume PDF Print Styles */
 @media print {
   .VPNav,
@@ -961,6 +1012,7 @@ html { scroll-behavior: smooth; }
   .VPDocFooter,
   .VPFooter,
   .wuc-comments,
+  .wuc-comment-tabs,
   .wuc-stats-bar,
   .wuc-print-btn {
     display: none !important;

@@ -5,7 +5,7 @@ import DefaultTheme from 'vitepress/theme'
 import NotificationCenter from './NotificationCenter.vue'
 
 const PageStatsBar = defineAsyncComponent(() => import('./PageStatsBar.vue'))
-const CommentsBoard = defineAsyncComponent(() => import('./CommentsBoard.vue'))
+const CommentsTabs = defineAsyncComponent(() => import('./CommentsTabs.vue'))
 
 const { Layout } = DefaultTheme
 const route = useRoute()
@@ -66,7 +66,7 @@ async function installPwa() {
     </template>
     <template #doc-after>
       <PageStatsBar />
-      <CommentsBoard />
+      <CommentsTabs />
     </template>
   </Layout>
 </template>
