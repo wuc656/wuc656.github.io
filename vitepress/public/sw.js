@@ -1,7 +1,10 @@
-const CACHE_NAME = 'wuc656-pwa-v1'
+const CACHE_NAME = 'wuc656-pwa-v2'
 const PRECACHE_URLS = [
   '/',
+  '/offline.html',
   '/manifest.webmanifest',
+  '/icons/icon-192.png',
+  '/icons/icon-512.png',
   '/wuc656.png',
   '/dong.svg',
   '/favicon.ico'
@@ -37,7 +40,7 @@ self.addEventListener('fetch', (event) => {
           caches.open(CACHE_NAME).then((cache) => cache.put(req, clone))
           return res
         })
-        .catch(() => caches.match(req).then((r) => r || caches.match('/')))
+        .catch(() => caches.match(req).then((r) => r || caches.match('/offline.html') || caches.match('/')))
     )
     return
   }

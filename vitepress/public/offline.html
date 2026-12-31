@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#e0322f" />
+  <title>目前處於離線狀態 — wuc656</title>
+  <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f6f7fb;
+      --card: rgba(255, 255, 255, 0.82);
+      --border: rgba(15, 23, 42, 0.12);
+      --text: #0f172a;
+      --muted: #475569;
+      --brand: #b91c1c;
+      --brand-hover: #991b1b;
+      --shadow: 0 20px 50px rgba(15, 23, 42, 0.1);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f1117;
+        --card: rgba(22, 27, 38, 0.82);
+        --border: rgba(148, 163, 184, 0.18);
+        --text: #f1f5f9;
+        --muted: #94a3b8;
+        --brand: #f87171;
+        --brand-hover: #fca5a5;
+        --shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 1.5rem;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(224, 50, 47, 0.14), transparent 42%),
+        radial-gradient(circle at 80% 80%, rgba(185, 28, 28, 0.1), transparent 40%),
+        var(--bg);
+      color: var(--text);
+    }
+
+    main {
+      width: min(100%, 440px);
+      padding: 2.25rem 2rem;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: var(--shadow);
+      text-align: center;
+    }
+
+    .logo-wrap {
+      width: 56px;
+      height: 56px;
+      margin: 0 auto 1.25rem;
+      display: grid;
+      place-items: center;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: rgba(224, 50, 47, 0.08);
+    }
+
+    h1 {
+      margin: 0 0 0.75rem;
+      font-size: 1.45rem;
+      line-height: 1.3;
+    }
+
+    p {
+      margin: 0 0 1.5rem;
+      font-size: 0.96rem;
+      line-height: 1.65;
+      color: var(--muted);
+    }
+
+    #status {
+      display: inline-block;
+      margin-bottom: 1.5rem;
+      padding: 0.3rem 0.75rem;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--brand);
+      border: 1px solid currentColor;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      justify-content: center;
+    }
+
+    .btn {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 132px;
+      padding: 0.65rem 1.2rem;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      font-size: 0.95rem;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: var(--brand);
+      color: #ffffff;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      .btn-primary {
+        color: #0f1117;
+      }
+    }
+
+    .btn-primary:hover {
+      background: var(--brand-hover);
+    }
+
+    .btn-secondary {
+      border-color: var(--border);
+      color: var(--text);
+      background: transparent;
+    }
+
+    .btn-secondary:hover {
+      opacity: 0.85;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="logo-wrap" aria-hidden="true">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="28" height="28">
+        <text x="50%" y="54%" font-size="18" font-weight="700" fill="#e0322f" font-family="system-ui, sans-serif" text-anchor="middle" dominant-baseline="middle">東</text>
+      </svg>
+    </div>
+    <h1>目前處於離線狀態</h1>
+    <p>無法連線至 wuc656.github.io。請檢查您的網路連線，或稍後再試；已快取的頁面仍可離線瀏覽。</p>
+    <div id="status" role="status" aria-live="polite">離線中，等待網路恢復…</div>
+    <div class="actions">
+      <button type="button" class="btn btn-primary" onclick="location.reload()">重新連線</button>
+      <a class="btn btn-secondary" href="/">回到首頁</a>
+    </div>
+  </main>
+  <script>
+    const statusEl = document.getElementById('status');
+    window.addEventListener('online', () => {
+      if (statusEl) {
+        statusEl.textContent = '網路已恢復，正在重新載入…';
+      }
+      location.reload();
+    });
+  </script>
+</body>
+</html>

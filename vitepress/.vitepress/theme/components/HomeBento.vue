@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted } from 'vue'
 import { data as repos } from '../repos.data'
-import { fetchPublicNotifications, isFirebaseConfigured, type PublicNotice } from '../firebase'
 
 interface McStatus {
   online: boolean
@@ -11,8 +10,6 @@ interface McStatus {
   loading: boolean
 }
 
-const latestNotice = ref<PublicNotice | null>(null)
-const noticeLoaded = ref(false)
 const mc = ref<McStatus>({ online: false, loading: true })
 
 let unmounted = false
@@ -35,78 +32,19 @@ async function fetchMcStatus() {
   }
 }
 
-async function fetchLatestNotice() {
-  if (!isFirebaseConfigured) {
-    noticeLoaded.value = true
-    return
-  }
-  try {
-    const list = await fetchPublicNotifications(1)
-    if (!unmounted && list.length > 0) {
-      latestNotice.value = list[0]
-    }
-  } catch {
-    // ignore
-  } finally {
-    if (!unmounted) noticeLoaded.value = true
-  }
-}
-
-function formatDate(ts: any): string {
-  const date = ts?.toDate?.()
-  if (!date) return ''
-  return date.toLocaleDateString('zh-TW', { year: 'numeric', month: '2-digit', day: '2-digit' })
-}
-
-let idleHandle: number | null = null
-let timerHandle: ReturnType<typeof setTimeout> | null = null
-
 onMounted(() => {
   void fetchMcStatus()
-
-  if ('requestIdleCallback' in window) {
-    idleHandle = (window as any).requestIdleCallback(() => {
-      idleHandle = null
-      void fetchLatestNotice()
-    }, { timeout: 2500 })
-  } else {
-    timerHandle = setTimeout(() => {
-      timerHandle = null
-      void fetchLatestNotice()
-    }, 1200)
-  }
 })
 
 onUnmounted(() => {
   unmounted = true
-  if (idleHandle !== null && 'cancelIdleCallback' in window) {
-    (window as any).cancelIdleCallback(idleHandle)
-  }
-  if (timerHandle !== null) clearTimeout(timerHandle)
 })
 </script>
 
 <template>
   <section class="wuc-bento-wrap" aria-label="即時動態與快速入口">
     <div class="wuc-bento">
-      <!-- 1. 最新站內公告 -->
-      <article class="wuc-bento-card wuc-bento-notice">
-        <div class="wuc-bento-head">
-          <span class="wuc-bento-icon" aria-hidden="true">📢</span>
-          <h3>最新站內公告</h3>
-        </div>
-        <div v-if="!noticeLoaded" class="wuc-bento-muted">載入最新公告中...</div>
-        <div v-else-if="latestNotice">
-          <div class="wuc-bento-notice-title">{{ latestNotice.title }}</div>
-          <p class="wuc-bento-notice-body">{{ latestNotice.body }}</p>
-          <span v-if="latestNotice.createdAt" class="wuc-bento-time">
-            {{ formatDate(latestNotice.createdAt) }}
-          </span>
-        </div>
-        <div v-else class="wuc-bento-muted">目前沒有最新公告，歡迎點擊右上角鈴鐺關注更新。</div>
-      </article>
-
-      <!-- 2. Minecraft 伺服器即時狀態 -->
+      <!-- 1. Minecraft 伺服器即時狀態 -->
       <article class="wuc-bento-card wuc-bento-mc">
         <div class="wuc-bento-head">
           <span class="wuc-bento-icon" aria-hidden="true">🕹️</span>
@@ -132,7 +70,7 @@ onUnmounted(() => {
         <a class="wuc-bento-link" href="/minecraft">查看伺服器介紹與歷史 →</a>
       </article>
 
-      <!-- 3. GitHub 最新開源專案 -->
+      <!-- 2. GitHub 最新開源專案 -->
       <article class="wuc-bento-card wuc-bento-repos">
         <div class="wuc-bento-head">
           <span class="wuc-bento-icon" aria-hidden="true">📦</span>
@@ -158,7 +96,7 @@ onUnmounted(() => {
         </ul>
       </article>
 
-      <!-- 4. 快速互動入口 -->
+      <!-- 3. 快速互動入口 -->
       <article class="wuc-bento-card wuc-bento-quick">
         <div class="wuc-bento-head">
           <span class="wuc-bento-icon" aria-hidden="true">⚡</span>

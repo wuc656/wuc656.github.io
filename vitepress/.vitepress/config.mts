@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { defineConfig } from 'vitepress'
+import { defineConfig, type HeadConfig } from 'vitepress'
 
 // https://vitepress.dev/reference/site-config
 export default defineConfig({
@@ -141,7 +141,7 @@ export default defineConfig({
   head: [
     ['link', { rel: "icon", type: "image/x-icon", href: "/favicon.ico" }],
     ['link', { rel: 'manifest', href: '/manifest.webmanifest' }],
-    ['link', { rel: 'apple-touch-icon', href: '/wuc656.png' }],
+    ['link', { rel: 'apple-touch-icon', sizes: '180x180', href: '/icons/apple-touch-icon.png' }],
     ['meta', { name: 'theme-color', content: '#e0322f' }],
     ['meta', { name: 'apple-mobile-web-app-capable', content: 'yes' }],
     ['meta', { property: 'og:type', content: 'website' }],
@@ -150,13 +150,17 @@ export default defineConfig({
     ['meta', { name: 'twitter:card', content: 'summary_large_image' }]
   ],
   transformHead({ pageData }) {
+    const siteUrl = 'https://wuc656.github.io'
+    const personId = `${siteUrl}/#person`
+    const websiteId = `${siteUrl}/#website`
     const title = pageData.frontmatter.title || pageData.title || 'wuc656 | 吳彥東'
     const description = pageData.frontmatter.description || pageData.description || '吳彥東(東東wuc656) blog'
     const routePath = pageData.relativePath
       .replace(/index\.md$/, '')
       .replace(/\.md$/, '')
-    const url = `https://wuc656.github.io/${routePath}`
-    const head: [string, Record<string, string>][] = [
+    const url = `${siteUrl}/${routePath}`
+    const head: HeadConfig[] = [
+      ['link', { rel: 'canonical', href: url }],
       ['meta', { property: 'og:title', content: title }],
       ['meta', { property: 'og:description', content: description }],
       ['meta', { property: 'og:url', content: url }]
@@ -164,6 +168,93 @@ export default defineConfig({
     if (pageData.relativePath === 'index.md') {
       head.push(['link', { rel: 'preload', as: 'image', href: '/wuc656.webp', fetchpriority: 'high' }])
     }
+
+    const personNode = {
+      '@type': 'Person',
+      '@id': personId,
+      name: '吳彥東',
+      alternateName: ['東東', 'wuc656'],
+      url: `${siteUrl}/`,
+      image: `${siteUrl}/wuc656.png`,
+      jobTitle: '軟體工程師 / 全端開發者',
+      sameAs: [
+        'https://github.com/wuc656',
+        'https://www.youtube.com/@wuc656',
+        'https://www.facebook.com/wut656',
+        'https://www.instagram.com/wuc656',
+        'https://www.linkedin.com/in/wuyandong',
+        'https://x.com/wuc656',
+        'https://www.wuc656.com/'
+      ]
+    }
+    const websiteNode = {
+      '@type': 'WebSite',
+      '@id': websiteId,
+      name: 'wuc656 blog',
+      url: `${siteUrl}/`,
+      inLanguage: 'zh-TW',
+      description: '吳彥東(東東wuc656) blog',
+      publisher: { '@id': personId }
+    }
+
+    const profilePages = new Set(['wuc656.md', 'about.md', 'resume.md', 'career.md'])
+    let pageNode: Record<string, unknown>
+
+    if (pageData.relativePath === 'admin.md') {
+      head.push(['meta', { name: 'robots', content: 'noindex, nofollow' }])
+      pageNode = {
+        '@type': 'WebPage',
+        '@id': url,
+        url,
+        name: title,
+        description,
+        inLanguage: 'zh-TW',
+        isPartOf: { '@id': websiteId }
+      }
+    } else if (pageData.relativePath === 'index.md') {
+      pageNode = {
+        '@type': 'WebPage',
+        '@id': url,
+        url,
+        name: title,
+        description,
+        inLanguage: 'zh-TW',
+        isPartOf: { '@id': websiteId },
+        about: { '@id': personId }
+      }
+    } else if (profilePages.has(pageData.relativePath)) {
+      pageNode = {
+        '@type': 'ProfilePage',
+        '@id': url,
+        url,
+        name: title,
+        description,
+        inLanguage: 'zh-TW',
+        isPartOf: { '@id': websiteId },
+        mainEntity: { '@id': personId }
+      }
+    } else {
+      pageNode = {
+        '@type': 'BlogPosting',
+        '@id': url,
+        headline: title,
+        description,
+        url,
+        inLanguage: 'zh-TW',
+        image: `${siteUrl}/wuc656.png`,
+        author: { '@id': personId },
+        publisher: { '@id': personId },
+        isPartOf: { '@id': websiteId },
+        ...(pageData.lastUpdated ? { dateModified: new Date(pageData.lastUpdated).toISOString() } : {}),
+        ...(pageData.frontmatter.date ? { datePublished: new Date(pageData.frontmatter.date).toISOString() } : {})
+      }
+    }
+
+    const jsonLd = {
+      '@context': 'https://schema.org',
+      '@graph': [personNode, websiteNode, pageNode]
+    }
+    head.push(['script', { type: 'application/ld+json' }, JSON.stringify(jsonLd)])
     return head
   },
   transformHtml(code) {

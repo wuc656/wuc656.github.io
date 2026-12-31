@@ -2,6 +2,7 @@
   "name": "wuc656 — 吳彥東（東東）個人網站",
   "short_name": "wuc656",
   "description": "吳彥東（東東 / wuc656）的全端工程、ERP Web 化、Minecraft 伺服器、即時通知與留言板。",
+  "id": "/",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
@@ -10,15 +11,39 @@
   "lang": "zh-TW",
   "icons": [
     {
-      "src": "/wuc656.png",
+      "src": "/icons/icon-192.png",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
     },
     {
-      "src": "/wuc656.png",
+      "src": "/icons/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "個人介紹",
+      "short_name": "介紹",
+      "url": "/wuc656"
+    },
+    {
+      "name": "留言板",
+      "short_name": "留言",
+      "url": "/guestbook"
+    },
+    {
+      "name": "Minecraft 伺服器",
+      "short_name": "Minecraft",
+      "url": "/minecraft"
     }
   ]
 }
