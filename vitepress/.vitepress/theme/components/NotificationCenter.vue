@@ -216,22 +216,6 @@ async function handleSignOut() {
 <template>
   <div class="wuc-nav-actions">
     <button
-      v-if="pushSupported"
-      class="wuc-icon-btn"
-      type="button"
-      :disabled="pushBusy"
-      :aria-label="pushSubscribed ? '已訂閱推播（點擊取消）' : '訂閱 Web Push 推播'"
-      :title="pushSubscribed ? '已訂閱推播（點擊取消）' : '訂閱 Web Push 推播'"
-      @click="togglePushSubscription"
-    >
-      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
-        <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
-      </svg>
-      <span v-if="pushSubscribed" class="wuc-badge" aria-hidden="true">✓</span>
-    </button>
-
-    <button
       v-if="isFirebaseConfigured && !user && !authRestoring"
       class="wuc-auth-btn"
       type="button"
@@ -265,6 +249,16 @@ async function handleSignOut() {
           </div>
           <div class="wuc-account-email">{{ user.email }}</div>
         </div>
+        <button
+          v-if="pushSupported"
+          class="wuc-menu-item"
+          role="menuitem"
+          type="button"
+          :disabled="pushBusy"
+          @click="togglePushSubscription"
+        >
+          {{ pushSubscribed ? '🔕 取消推播訂閱' : '🔔 訂閱背景推播' }}
+        </button>
         <a
           v-if="isAdmin"
           class="wuc-menu-item"
