@@ -1419,28 +1419,7 @@ html { scroll-behavior: smooth; }
   word-break: break-word;
 }
 
-/* YouTube Livestreams */
-.wuc-yt-wrap {
-  margin-top: 14px;
-}
-
-.wuc-yt-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
-}
-
-@media (max-width: 640px) {
-  .wuc-yt-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
-.wuc-yt-card {
-  padding: 12px;
-  gap: 10px;
-}
-
+/* YouTube Embed */
 .wuc-yt-media {
   position: relative;
   width: 100%;
@@ -1455,91 +1434,5 @@ html { scroll-behavior: smooth; }
   height: 100%;
   border: 0;
   display: block;
-}
-
-.wuc-yt-facade {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  padding: 0;
-  border: 0;
-  background: #000;
-  cursor: pointer;
-  display: block;
-}
-
-.wuc-yt-facade img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-  transition: transform 0.2s ease, opacity 0.2s ease;
-}
-
-.wuc-yt-facade:hover img {
-  transform: scale(1.03);
-  opacity: 0.9;
-}
-
-.wuc-yt-play {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: 52px;
-  height: 36px;
-  border-radius: 10px;
-  background: rgba(224, 50, 47, 0.92);
-  color: #fff;
-  font-size: 16px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding-left: 3px;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
-}
-
-.wuc-yt-badge {
-  position: absolute;
-  right: 8px;
-  bottom: 8px;
-  padding: 2px 6px;
-  border-radius: 4px;
-  background: rgba(0, 0, 0, 0.8);
-  color: #fff;
-  font-size: 11px;
-  font-weight: 600;
-}
-
-.wuc-yt-badge.live {
-  background: #b91c1c;
-}
-
-.wuc-yt-title {
-  margin: 0 !important;
-  font-size: 14px !important;
-  line-height: 1.45;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.wuc-yt-title a {
-  color: var(--vp-c-text-1);
-  text-decoration: none !important;
-}
-
-.wuc-yt-title a:hover {
-  color: var(--vp-c-brand-1);
-}
-
-.wuc-yt-live-text {
-  color: #b91c1c;
-  font-weight: 600;
-}
-
-.dark .wuc-yt-live-text {
-  color: #f87171;
 }
 

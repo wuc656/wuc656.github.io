@@ -69,6 +69,5 @@ export default {
     app.component('MinecraftTool', defineAsyncComponent(() => import('./components/MinecraftTool.vue')))
     app.component('JwtCodecTool', defineAsyncComponent(() => import('./components/JwtCodecTool.vue')))
     app.component('CronTimestampTool', defineAsyncComponent(() => import('./components/CronTimestampTool.vue')))
-    app.component('YoutubeStreams', defineAsyncComponent(() => import('./components/YoutubeStreams.vue')))
   }
 }

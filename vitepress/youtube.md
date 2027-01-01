@@ -10,9 +10,15 @@ outline: [2, 3]
 
 ## 最新直播影片
 
-點擊縮圖即可直接播放，或開啟「東東直播」播放清單連續觀看。
-
-<YoutubeStreams />
+<div class="wuc-yt-media">
+  <iframe
+    src="https://www.youtube-nocookie.com/embed/videoseries?list=PL1i0DzFRRt0IeRAJ4S5QE3Uelx7Z2-wpi"
+    title="東東直播"
+    loading="lazy"
+    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+    allowfullscreen
+  ></iframe>
+</div>
 
 ## 頻道概覽
 
