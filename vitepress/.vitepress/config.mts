@@ -33,6 +33,7 @@ export default defineConfig({
       { text: '技術能力', link: '/skills' },
       { text: '專案作品', link: '/projects' },
       { text: '開源維護', link: '/open-source' },
+      { text: '技術文章', link: '/posts/' },
       { text: '職涯歷程', link: '/career' },
       { text: '留言板', link: '/guestbook' },
       { text: '聯絡方式', link: '/links' },
@@ -70,6 +71,7 @@ export default defineConfig({
           { text: '使用工具', link: '/uses' },
           { text: '專案作品', link: '/projects' },
           { text: '開源維護', link: '/open-source' },
+          { text: '技術文章', link: '/posts/' },
           { text: 'Minecraft 伺服器', link: '/minecraft' },
           { text: '職涯歷程', link: '/career' }
         ]
@@ -149,7 +151,8 @@ export default defineConfig({
     ['meta', { property: 'og:type', content: 'website' }],
     ['meta', { property: 'og:site_name', content: 'wuc656 blog' }],
     ['meta', { property: 'og:image', content: 'https://wuc656.github.io/wuc656.png' }],
-    ['meta', { name: 'twitter:card', content: 'summary_large_image' }]
+    ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
+    ['link', { rel: 'alternate', type: 'application/rss+xml', title: 'wuc656 blog RSS', href: 'https://wuc656.github.io/feed.xml' }]
   ],
   transformHead({ pageData }) {
     const siteUrl = 'https://wuc656.github.io'
@@ -281,6 +284,62 @@ export default defineConfig({
       if (html.includes(targetTag)) {
         writeFileSync(htmlPath, html.replace(targetTag, styleTag))
       }
+    }
+
+    // Generate RSS 2.0 feed (/feed.xml) from posts/*.md
+    const postsDir = join(siteConfig.srcDir, 'posts')
+    if (existsSync(postsDir)) {
+      const escXml = (s: string) =>
+        s
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&apos;')
+      const items: Array<{ title: string; link: string; desc: string; pubDate: string; ts: number }> = []
+      for (const file of readdirSync(postsDir)) {
+        if (!file.endsWith('.md') || file === 'index.md') continue
+        const raw = readFileSync(join(postsDir, file), 'utf-8')
+        const fmMatch = raw.match(/^---\r?\n([\s\S]*?)\r?\n---/)
+        const fm = fmMatch ? fmMatch[1] : ''
+        const title = fm.match(/^title:\s*(.+)$/m)?.[1]?.trim().replace(/^['"]|['"]$/g, '') || file.replace(/\.md$/, '')
+        const desc = fm.match(/^description:\s*(.+)$/m)?.[1]?.trim().replace(/^['"]|['"]$/g, '') || ''
+        const dateStr = fm.match(/^date:\s*(.+)$/m)?.[1]?.trim().replace(/^['"]|['"]$/g, '') || ''
+        const d = dateStr ? new Date(dateStr) : new Date()
+        const ts = Number.isNaN(d.getTime()) ? 0 : d.getTime()
+        const slug = file.replace(/\.md$/, '')
+        items.push({
+          title,
+          link: `https://wuc656.github.io/posts/${slug}`,
+          desc,
+          pubDate: Number.isNaN(d.getTime()) ? new Date().toUTCString() : d.toUTCString(),
+          ts
+        })
+      }
+      items.sort((a, b) => b.ts - a.ts)
+      const rss = [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<rss version="2.0">',
+        '  <channel>',
+        '    <title>wuc656 blog</title>',
+        '    <link>https://wuc656.github.io/posts/</link>',
+        '    <description>吳彥東（東東 / wuc656）的實戰技術筆記</description>',
+        '    <language>zh-TW</language>',
+        ...items.map((item) =>
+          [
+            '    <item>',
+            `      <title>${escXml(item.title)}</title>`,
+            `      <link>${escXml(item.link)}</link>`,
+            `      <guid>${escXml(item.link)}</guid>`,
+            `      <description>${escXml(item.desc)}</description>`,
+            `      <pubDate>${item.pubDate}</pubDate>`,
+            '    </item>'
+          ].join('\n')
+        ),
+        '  </channel>',
+        '</rss>'
+      ].join('\n')
+      writeFileSync(join(siteConfig.outDir, 'feed.xml'), rss, 'utf-8')
     }
   },
   sitemap: {

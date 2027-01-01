@@ -23,7 +23,7 @@ outline: [2, 3]
 主要使用的後端程式語言，在工作中大量使用 Golang 進行 ERP 系統的 Web 化重構。
 
 - **版本**：Go 1.26.0
-- **框架**：[Echo](https://echo LAB.com/) v5.0.4 — 高效能 HTTP 框架
+- **框架**：[Echo](https://echo.labstack.com/) v5.0.4 — 高效能 HTTP 框架
 - **ORM**：[XORM](https://xorm.io/) v1.3.11 — 物件關聯對應工具
 - **應用場景**：
   - 營建工程管理 ERP 系統後端 API

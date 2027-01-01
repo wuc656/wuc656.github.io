@@ -64,5 +64,6 @@ export default {
     app.component('PageStatsBar', defineAsyncComponent(() => import('./components/PageStatsBar.vue')))
     app.component('HomeBento', defineAsyncComponent(() => import('./components/HomeBento.vue')))
     app.component('AdminDashboard', defineAsyncComponent(() => import('./components/AdminDashboard.vue')))
+    app.component('PostsIndex', defineAsyncComponent(() => import('./components/PostsIndex.vue')))
   }
 }

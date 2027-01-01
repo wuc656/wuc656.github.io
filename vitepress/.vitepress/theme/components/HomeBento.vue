@@ -11,8 +11,21 @@ interface McStatus {
 }
 
 const mc = ref<McStatus>({ online: false, loading: true })
+const copiedMc = ref(false)
 
 let unmounted = false
+
+async function copyMcAddress() {
+  try {
+    await navigator.clipboard.writeText('wuc656.com')
+    copiedMc.value = true
+    setTimeout(() => {
+      if (!unmounted) copiedMc.value = false
+    }, 2000)
+  } catch {
+    // ignore clipboard error
+  }
+}
 
 async function fetchMcStatus() {
   try {
@@ -56,7 +69,17 @@ onUnmounted(() => {
         <div class="wuc-mc-metrics">
           <div>
             <span class="wuc-bento-muted">伺服器位址</span>
-            <strong><code>wuc656.com</code></strong>
+            <span class="wuc-copy-inline">
+              <strong><code>wuc656.com</code></strong>
+              <button
+                type="button"
+                class="wuc-copy-btn"
+                :aria-label="copiedMc ? '已複製伺服器位址' : '複製伺服器位址 wuc656.com'"
+                @click="copyMcAddress"
+              >
+                {{ copiedMc ? '已複製 ✓' : '複製' }}
+              </button>
+            </span>
           </div>
           <div v-if="mc.online">
             <span class="wuc-bento-muted">線上人數</span>
