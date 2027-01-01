@@ -71,6 +71,8 @@ npm run docs:build
 
 Cloudflare Worker（`workers/web-push/`）型別檢查與部署說明請見 [`workers/web-push/README.md`](./workers/web-push/README.md)。
 
+AI 開發代理與維護規範請見 [`AGENTS.md`](./AGENTS.md)。
+
 ---
 
 ## 部署流程
