@@ -44,6 +44,56 @@ function collectVideoRenderers(node, seen, out, limit = 8) {
     return
   }
 
+  if (node.lockupViewModel && typeof node.lockupViewModel === 'object') {
+    const m = node.lockupViewModel
+    const id = m.contentId
+    const title = (m.metadata?.lockupMetadataViewModel?.title?.content || '').trim()
+    if (id && /^[A-Za-z0-9_-]{11}$/.test(id) && title && !seen.has(id)) {
+      seen.add(id)
+      const metaRows = m.metadata?.lockupMetadataViewModel?.metadata?.contentMetadataViewModel?.metadataRows || []
+      const parts = []
+      for (const row of metaRows) {
+        if (Array.isArray(row?.metadataParts)) {
+          for (const p of row.metadataParts) {
+            const text = p?.text?.content?.trim()
+            if (text) parts.push(text)
+          }
+        }
+      }
+      const views = parts[0] || ''
+      const publishedTime = parts[1] || ''
+
+      let duration = ''
+      let isLive = false
+      const overlays = m.contentImage?.thumbnailViewModel?.overlays || []
+      for (const ov of overlays) {
+        const badges = ov?.thumbnailOverlayBadgeViewModel?.thumbnailBadges || []
+        for (const b of badges) {
+          const vm = b?.thumbnailBadgeViewModel
+          if (!vm) continue
+          const txt = (vm.text || '').trim()
+          const style = vm.badgeStyle || ''
+          if (style.includes('LIVE') || /直播中|LIVE/i.test(txt)) {
+            isLive = true
+          } else if (txt && !duration) {
+            duration = txt
+          }
+        }
+      }
+
+      out.push({
+        id,
+        title,
+        publishedTime,
+        views,
+        duration,
+        isLive,
+        thumbnail: `https://i.ytimg.com/vi/${id}/hqdefault.jpg`,
+        url: `https://www.youtube.com/watch?v=${id}`
+      })
+    }
+  }
+
   if (node.videoRenderer && typeof node.videoRenderer === 'object') {
     const vr = node.videoRenderer
     const id = vr.videoId
