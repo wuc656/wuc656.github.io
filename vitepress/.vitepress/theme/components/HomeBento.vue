@@ -126,21 +126,21 @@ onUnmounted(() => {
           <h3>快速互動入口</h3>
         </div>
         <div class="wuc-quick-grid">
+          <a class="wuc-quick-item" href="/tools/">
+            <strong>🧰 實用工具箱</strong>
+            <span>JSON 轉 Go/TS · MC · JWT</span>
+          </a>
+          <a class="wuc-quick-item" href="/posts/">
+            <strong>📝 技術文章</strong>
+            <span>實戰筆記與 RSS 訂閱</span>
+          </a>
+          <a class="wuc-quick-item" href="/open-source">
+            <strong>📦 開源維護</strong>
+            <span>15 個長期維護 Fork</span>
+          </a>
           <a class="wuc-quick-item" href="/guestbook">
             <strong>💬 留言板</strong>
             <span>實名 / 匿名交流</span>
-          </a>
-          <a class="wuc-quick-item" href="/resume">
-            <strong>📄 履歷摘要</strong>
-            <span>一鍵匯出 PDF</span>
-          </a>
-          <a class="wuc-quick-item" href="/projects">
-            <strong>🚀 專案作品</strong>
-            <span>歷年作品與紀錄</span>
-          </a>
-          <a class="wuc-quick-item" href="/admin">
-            <strong>🛠️ 站長後台</strong>
-            <span>推播與留言管理</span>
           </a>
         </div>
       </article>

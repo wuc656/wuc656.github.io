@@ -67,5 +67,6 @@ export default {
     app.component('PostsIndex', defineAsyncComponent(() => import('./components/PostsIndex.vue')))
     app.component('JsonConverterTool', defineAsyncComponent(() => import('./components/JsonConverterTool.vue')))
     app.component('MinecraftTool', defineAsyncComponent(() => import('./components/MinecraftTool.vue')))
+    app.component('JwtCodecTool', defineAsyncComponent(() => import('./components/JwtCodecTool.vue')))
   }
 }

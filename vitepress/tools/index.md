@@ -18,4 +18,9 @@ outline: false
     <h2><a href="/tools/minecraft">Minecraft 伺服器查詢與 MOTD 色碼編輯器</a></h2>
     <p class="wuc-post-desc">查詢任意 Minecraft 伺服器即時狀態與人數，並提供 16 色 MOTD 即時預覽、一鍵複製 <code>§</code> 與 <code>server.properties</code>（<code>\u00a7</code>）格式。</p>
   </article>
+
+  <article class="wuc-bento-card wuc-post-card">
+    <h2><a href="/tools/jwt-codec">JWT 解析與編解碼 / Hash 工具</a></h2>
+    <p class="wuc-post-desc">本機解碼 JWT Header / Payload（自動換算 <code>iat</code>/<code>exp</code> 與過期狀態），並提供 Base64 / URL 編解碼與 SHA-256 / SHA-512 雜湊計算。</p>
+  </article>
 </div>
