@@ -1,3 +1,39 @@
+function extractJsonObjectAfter(html, marker) {
+  const markerIdx = html.indexOf(marker)
+  if (markerIdx === -1) return null
+  const start = html.indexOf('{', markerIdx + marker.length)
+  if (start === -1) return null
+
+  let depth = 0
+  let inString = false
+  let escaped = false
+
+  for (let i = start; i < html.length; i++) {
+    const ch = html[i]
+    if (inString) {
+      if (escaped) {
+        escaped = false
+      } else if (ch === '\\') {
+        escaped = true
+      } else if (ch === '"') {
+        inString = false
+      }
+      continue
+    }
+    if (ch === '"') {
+      inString = true
+    } else if (ch === '{') {
+      depth++
+    } else if (ch === '}') {
+      depth--
+      if (depth === 0) {
+        return html.slice(start, i + 1)
+      }
+    }
+  }
+  return null
+}
+
 function collectVideoRenderers(node, seen, out, limit = 8) {
   if (!node || typeof node !== 'object' || out.length >= limit) return
   if (Array.isArray(node)) {
@@ -94,7 +130,8 @@ async function fetchWithTimeout(url, timeoutMs = 8000) {
       headers: {
         'User-Agent':
           'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
-        'Accept-Language': 'zh-TW,zh;q=0.9,en;q=0.8'
+        'Accept-Language': 'zh-TW,zh;q=0.9,en;q=0.8',
+        Cookie: 'SOCS=CAI'
       }
     })
   } finally {
@@ -107,32 +144,48 @@ export default {
     const updatedAt = new Date().toISOString()
     try {
       const res = await fetchWithTimeout('https://www.youtube.com/@wuc656/streams')
-      if (!res.ok) return { streams: [], updatedAt }
+      if (!res.ok) {
+        console.warn(`[youtube.data] /streams HTTP ${res.status}`)
+        return { streams: [], updatedAt }
+      }
       const html = await res.text()
 
       const streams = []
       const seen = new Set()
-      const dataMatch = html.match(/var ytInitialData = (\{[\s\S]*?\});<\/script>/)
-      if (dataMatch) {
-        const parsed = JSON.parse(dataMatch[1])
+      const jsonStr =
+        extractJsonObjectAfter(html, 'var ytInitialData = ') ||
+        extractJsonObjectAfter(html, 'window["ytInitialData"] = ')
+      if (jsonStr) {
+        const parsed = JSON.parse(jsonStr)
         collectVideoRenderers(parsed, seen, streams, 8)
       }
 
       if (streams.length === 0) {
-        const cid = html.match(/"channelId":"(UC[^"]+)"/)?.[1]
+        let cid = html.match(/"channelId":"(UC[^"]+)"/)?.[1]
+        if (!cid) {
+          const homeRes = await fetchWithTimeout('https://www.youtube.com/@wuc656')
+          if (homeRes.ok) {
+            const homeHtml = await homeRes.text()
+            cid = homeHtml.match(/"channelId":"(UC[^"]+)"/)?.[1]
+          }
+        }
         if (cid) {
           const feedRes = await fetchWithTimeout(
             `https://www.youtube.com/feeds/videos.xml?channel_id=${encodeURIComponent(cid)}`
           )
           if (feedRes.ok) {
             const xml = await feedRes.text()
-            return { streams: parseRssEntries(xml, 8), updatedAt }
+            const rssStreams = parseRssEntries(xml, 8)
+            console.log('[youtube.data] streams (rss):', rssStreams.length)
+            return { streams: rssStreams, updatedAt }
           }
         }
       }
 
+      console.log('[youtube.data] streams:', streams.length)
       return { streams, updatedAt }
-    } catch {
+    } catch (err) {
+      console.warn('[youtube.data] fetch failed:', err?.message || err)
       return { streams: [], updatedAt }
     }
   }
