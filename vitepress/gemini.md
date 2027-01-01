@@ -6,7 +6,7 @@ outline: [2, 3]
 
 # 吳彥東 (Yen-Tung Wu)｜wuc656
 
-全端軟體工程師、開源套件維護者、Minecraft 伺服器創辦人。本頁整理自 GitHub、npm、pkg.go.dev、Google Play、YouTube、`wuc656.com` 與本站公開資訊（更新至 2027 年 1 月）。
+全端軟體工程師、開源套件維護者、Minecraft 伺服器創辦人。本頁整理自 GitHub、npm、pkg.go.dev、Google Play、YouTube、Facebook、`wuc656.com` 與本站公開資訊（更新至 2027 年 1 月）。
 
 ## 基本資料
 
@@ -15,7 +15,7 @@ outline: [2, 3]
 | **姓名** | 吳彥東（Yen-Tung Wu） |
 | **常用暱稱 / ID** | 東東、`wuc656`（社群／開發者帳號亦見 `wut656`、`wud656`、`dongdong`） |
 | **生日** | 2000 年 12 月 22 日 |
-| **出生地** | 台灣苗栗市（求學期間曾居台中、高雄） |
+| **出生地 / 居住地** | 台灣苗栗市出生；現居台中市（大學時期曾居高雄） |
 | **語言** | 繁體中文（台灣）、English |
 | **現職** | 軟體工程師 @ [中程資訊顧問有限公司 (CMIS)](https://cmis.tw/) |
 | **Email** | [wuc656@gmail.com](mailto:wuc656@gmail.com) |
@@ -97,6 +97,10 @@ outline: [2, 3]
 - 經營逾 10 年，215+ 訂閱、1,400+ 部影片，持續不定期直播（如「東東直播」系列，紀錄持續至 2026 年底）。
 - 代表影片包含 1.5.2 伺服器介紹（6.2K+ 觀看）與大道國中畢業微電影（3.6K+、3K+ 觀看）。
 
+### Facebook（[wut656](https://www.facebook.com/wut656)）
+
+- 2013 年 6 月建立，類別為數位創作者／部落客／遊戲玩家，累積 1.4K+ 追蹤者。
+
 ### 興趣
 
 《Minecraft》、《英雄聯盟》、《星球：重啟》、《燕雲十六聲》、《崩壞：星穹鐵道》，以及電腦硬體組裝調校與 Android 系統研究。
@@ -114,5 +118,5 @@ outline: [2, 3]
 - **開發者平台**：[GitHub](https://github.com/wuc656) · [NPM](https://www.npmjs.com/~wuc656) · [Google Play](https://play.google.com/store/apps/developer?id=dongdong&hl=zh_TW) · [LinkedIn](https://www.linkedin.com/in/wuyandong)
 - **個人網站**：[wuc656.github.io](https://wuc656.github.io/) · [wuc656.com](https://www.wuc656.com/)
 - **影音與直播**：[YouTube](https://www.youtube.com/@wuc656) · [Twitch](https://www.twitch.tv/wuc656) · [Dailymotion](http://www.dailymotion.com/wuc656)
-- **社群**：[Facebook](https://www.facebook.com/wut656) · [伺服器粉絲專頁](https://www.facebook.com/wud656) · [伺服器社團](https://www.facebook.com/groups/dongserver/) · [Discord](https://discord.gg/VSeYAGN) · [Instagram](https://www.instagram.com/wuc656/) · [X (Twitter)](https://x.com/wuc656)
+- **社群**：[Facebook](https://www.facebook.com/wut656) · [伺服器粉絲專頁](https://www.facebook.com/wud656) · [伺服器社團](https://www.facebook.com/groups/dongserver/) · [Discord](https://discord.gg/VSeYAGN) · [Instagram](https://www.instagram.com/wuc656/) · [X (Twitter)](https://x.com/wuc656) · [Tumblr](https://www.tumblr.com/blog/wuc656)
 - **聯絡**：[wuc656@gmail.com](mailto:wuc656@gmail.com)
