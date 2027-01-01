@@ -10,7 +10,7 @@ outline: [2, 3]
 
 ## 最新直播影片
 
-建置時自動抓取 [@wuc656 直播頁面](https://www.youtube.com/@wuc656/streams) 的最新直播紀錄，點擊縮圖即可直接播放（不預載 iframe，維持網站秒開效能）。
+點擊縮圖即可直接播放，或開啟「東東直播」播放清單連續觀看。
 
 <YoutubeStreams />
 
@@ -20,6 +20,7 @@ outline: [2, 3]
 | :--- | :--- |
 | **頻道名稱** | [@wuc656](https://www.youtube.com/@wuc656) |
 | **直播紀錄** | [查看所有直播](https://www.youtube.com/@wuc656/streams) |
+| **東東直播播放清單** | [前往播放清單](https://www.youtube.com/playlist?list=PL1i0DzFRRt0IeRAJ4S5QE3Uelx7Z2-wpi) |
 | **經營年資** | 10 年+ |
 | **訂閱數** | 215+ |
 | **影片數量** | 1,400+ |

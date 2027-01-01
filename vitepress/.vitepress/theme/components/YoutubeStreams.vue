@@ -2,12 +2,44 @@
 import { ref } from 'vue'
 import { data } from '../youtube.data.mjs'
 
+const PLAYLIST_ID = 'PL1i0DzFRRt0IeRAJ4S5QE3Uelx7Z2-wpi'
+const PLAYLIST_URL = `https://www.youtube.com/playlist?list=${PLAYLIST_ID}`
+
 const playingId = ref<string | null>(null)
+const playPlaylist = ref(false)
 const streams = data?.streams || []
 </script>
 
 <template>
   <section class="wuc-yt-wrap" aria-label="YouTube 最新直播影片">
+    <div class="wuc-bento-card" style="margin-bottom: 14px;">
+      <div class="wuc-bento-head" style="flex-wrap: wrap;">
+        <span class="wuc-bento-icon" aria-hidden="true">📺</span>
+        <h3>東東直播播放清單</h3>
+        <a
+          class="wuc-bento-head-link"
+          :href="PLAYLIST_URL"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          在 YouTube 開啟播放清單 →
+        </a>
+      </div>
+      <div v-if="playPlaylist" class="wuc-yt-media">
+        <iframe
+          :src="`https://www.youtube-nocookie.com/embed/videoseries?list=${PLAYLIST_ID}&autoplay=1`"
+          title="東東直播播放清單"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+          allowfullscreen
+        />
+      </div>
+      <div v-else class="wuc-export-row">
+        <button type="button" class="wuc-primary-btn" @click="playPlaylist = true">
+          ▶ 直接播放「東東直播」播放清單
+        </button>
+      </div>
+    </div>
+
     <div v-if="streams.length === 0" class="wuc-bento-card">
       <p class="wuc-bento-muted" style="margin: 0;">
         目前建置環境無法即時取得 YouTube 直播清單，請直接前往頻道瀏覽最新直播。
