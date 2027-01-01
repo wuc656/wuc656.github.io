@@ -32,6 +32,7 @@ export default defineConfig({
       { text: '關於我', link: '/about' },
       { text: '技術能力', link: '/skills' },
       { text: '專案作品', link: '/projects' },
+      { text: '開源維護', link: '/open-source' },
       { text: '職涯歷程', link: '/career' },
       { text: '留言板', link: '/guestbook' },
       { text: '聯絡方式', link: '/links' },
@@ -68,6 +69,7 @@ export default defineConfig({
           { text: '技術能力', link: '/skills' },
           { text: '使用工具', link: '/uses' },
           { text: '專案作品', link: '/projects' },
+          { text: '開源維護', link: '/open-source' },
           { text: 'Minecraft 伺服器', link: '/minecraft' },
           { text: '職涯歷程', link: '/career' }
         ]

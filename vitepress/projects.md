@@ -105,12 +105,15 @@ outline: [2, 3]
 
 ## 開源貢獻
 
-### NPM 套件維護
+### 長期維護的公開 Fork
 
-積極參與開源社群，維護多個 NPM 套件：
+持續維護多個 Vue/Vite 插件、Go Windows GUI／資源打包工具鏈與效能工具套件（涵蓋上游同步、依賴升級、效能優化與安全修補）：
 
-- **vite-plugin-vue-layouts**：Vue.js 佈局插件
-- **secure-ls**：加密本地儲存工具
+- **Vue / Vite 與 NPM 套件**：`vite-plugin-vue-layouts`（`v0.15.0`）、`vite-plugin-pages`（`v1.0.0`）、`secure-ls`（`v2.2.3`）
+- **Go Windows 工具鏈**：`walk`、`win`、`winres`、`syso`（`v0.0.8`）、`wingoes`
+- **Go 核心與其他工具**：`webpush-go`、`resize`、`govaluate`、`go-selfupdate`、`tokless`、`cloudflared`、`NexAlloy`
+
+👉 [查看完整開源維護與公開 Fork 清單 →](/open-source)
 
 ### GitHub 開發
 

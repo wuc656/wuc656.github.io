@@ -7,7 +7,7 @@ description: 吳彥東（東東 / wuc656）的個人網站，整理全端工程�
 hero:
   name: "wuc656 blog"
   text: "吳彥東 / 東東"
-  tagline: 全端軟體工程師，正在把 Delphi ERP 系統帶往 Go + Vue 的 Web 架構，也長期經營 Minecraft 伺服器與個人開源專案。(vitepress練習)
+  tagline: 全端軟體工程師，正在把 Delphi ERP 系統帶往 Go + Vue 的 Web 架構，也長期經營 Minecraft 伺服器與維護多項開源 Fork 專案。
   image:
     src: /wuc656.webp
     alt: 吳彥東頭像
@@ -39,10 +39,10 @@ features:
     link: /minecraft
     linkText: 查看伺服器紀錄
   - icon: 📦
-    title: 開源與作品
-    details: 維護個人網站、NPM 套件與多個小型應用，作品橫跨 Web、Android、Minecraft 工具與影音內容。
-    link: /projects
-    linkText: 查看專案作品
+    title: 開源維護與 Fork
+    details: 長期維護 vite-plugin-vue-layouts、secure-ls、walk、win、winres、syso、webpush-go、tokless 等多項開源套件。
+    link: /open-source
+    linkText: 查看開源維護清單
   - icon: 🧭
     title: 技術與工具
     details: 整理日常使用的開發工具、框架、工作流與選型邏輯，讓合作對象快速理解我的工程偏好。
