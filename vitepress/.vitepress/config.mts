@@ -44,6 +44,7 @@ export default defineConfig({
           { text: '履歷摘要', link: '/resume' },
           { text: '使用工具', link: '/uses' },
           { text: 'Minecraft 伺服器', link: '/minecraft' },
+          { text: 'YouTube 頻道', link: '/youtube' },
           {
             text: 'AI 介紹集',
             items: [
@@ -75,6 +76,7 @@ export default defineConfig({
           { text: '技術文章', link: '/posts/' },
           { text: '實用工具', link: '/tools/' },
           { text: 'Minecraft 伺服器', link: '/minecraft' },
+          { text: 'YouTube 頻道', link: '/youtube' },
           { text: '職涯歷程', link: '/career' }
         ]
       },

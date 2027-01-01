@@ -151,6 +151,8 @@ YouTube 頻道已運營超過 10 年，擁有 215+ 訂閱者與 1400+ 部影片�
 - **YouTube 頻道**：[@wuc656](https://www.youtube.com/@wuc656)
 - **播放清單**：[YouTube 播放清單](https://www.youtube.com/user/wuc656/playlists)
 
+👉 [查看完整 YouTube 頻道介紹 →](/youtube)
+
 ---
 
 ## Twitch 直播
