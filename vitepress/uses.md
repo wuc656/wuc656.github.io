@@ -59,10 +59,12 @@ outline: [2, 3]
 
 | 工具 | 用途 | 備註 |
 |------|------|------|
-| VitePress | 個人網站與文件頁面 | 目前本站使用的 SSG |
-| theojs/lumen | VitePress 主題擴充 | 保留既有風格與 GA 設定 |
-| giscus | 留言系統 | 以 GitHub Discussions 作為留言來源 |
-| GitHub Pages | 靜態網站部署 | 適合個人網站與文件 |
+| VitePress 2 | 個人網站、文章與工具箱 | 目前本站使用的 SSG |
+| Firebase Spark | Google 登入與 Firestore 資料庫 | 免費免綁卡方案 |
+| Cloudflare Workers | 標準 Web Push（VAPID）發送端 | RS256 驗章後加密群發 |
+| theojs/lumen | VitePress 主題擴充 | 保留既有風格與樣式 |
+| Giscus | 留言系統 | 與 Firestore 留言板雙分頁並存 |
+| GitHub Actions / Pages | 自動化建置與靜態部署 | 推到 `main` 自動發佈 |
 
 ## 專案選型偏好
 
@@ -106,5 +108,8 @@ Incremental migration
 ## 相關頁面
 
 - [技術能力](/skills)
+- [開源維護](/open-source)
+- [技術文章](/posts/)
+- [實用工具箱](/tools/)
 - [職涯歷程](/career)
 - [專案作品](/projects)

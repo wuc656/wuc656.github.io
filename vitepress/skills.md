@@ -22,8 +22,8 @@ outline: [2, 3]
 
 主要使用的後端程式語言，在工作中大量使用 Golang 進行 ERP 系統的 Web 化重構。
 
-- **版本**：Go 1.26.0
-- **框架**：[Echo](https://echo.labstack.com/) v5.0.4 — 高效能 HTTP 框架
+- **版本**：Go 1.26.x
+- **框架**：[Echo](https://echo.labstack.com/) v5.1.x — 高效能 HTTP 框架
 - **ORM**：[XORM](https://xorm.io/) v1.3.11 — 物件關聯對應工具
 - **應用場景**：
   - 營建工程管理 ERP 系統後端 API
@@ -49,24 +49,24 @@ outline: [2, 3]
 
 現代化前端開發以 Vue.js 為核心，搭配多個工具與框架。
 
-- **框架**：Vue.js v3.5.29（Composition API）
-- **建構工具**：Vite v7.2.6
+- **框架**：Vue.js v3.5.x（Composition API）
+- **建構工具**：Vite v8.x
 - **UI 框架**：
-  - [PrimeVue](https://primevue.org/) v4.5.4 — 豐富的 UI 元件庫
-  - [TailwindCSS](https://tailwindcss.com/) v4.1.18 — Utility-first CSS 框架
+  - [PrimeVue](https://primevue.org/) v4.5.x — 豐富的 UI 元件庫
+  - [TailwindCSS](https://tailwindcss.com/) v4.3.x — Utility-first CSS 框架
   - [MasterCSS](https://master.co/) v1.37.8 — 語法驅動的 CSS 框架
-- **HTTP 客戶端**：Axios v1.13.5
+- **HTTP 客戶端**：Axios v1.16.x
 
 ### 主要技術棧
 
 | 技術 | 類型 | 備註 |
 |------|------|------|
-| Vue.js | 前端框架 | v3.5.29，Composition API |
-| Vite | 建構工具 | v7.2.6，快速熱重載 |
-| PrimeVue | UI 元件庫 | v4.5.4 |
-| TailwindCSS | CSS 框架 | v4.1.18 |
+| Vue.js | 前端框架 | v3.5.x，Composition API |
+| Vite | 建構工具 | v8.x，快速熱重載 |
+| PrimeVue | UI 元件庫 | v4.5.x |
+| TailwindCSS | CSS 框架 | v4.3.x |
 | MasterCSS | CSS 框架 | v1.37.8 |
-| Axios | HTTP 客戶端 | v1.13.5 |
+| Axios | HTTP 客戶端 | v1.16.x |
 | TypeScript | 型別系統 | 靜態型別檢查 |
 
 ---
@@ -84,7 +84,13 @@ outline: [2, 3]
 
 ---
 
-## 系統運維
+## 雲端、網站與系統運維
+
+### 雲端與網站
+
+- **VitePress 2 / GitHub Pages / GitHub Actions**：靜態網站、技術文章、RSS 與自動化 CI/CD
+- **Firebase Spark 免費方案**：Google 登入驗證（Auth）與 Cloud Firestore 安全規則
+- **Cloudflare Workers / 標準 Web Push（VAPID）**：RS256 JWT 驗章與零 SDK 背景推播
 
 ### 網路與伺服器
 
@@ -97,5 +103,5 @@ outline: [2, 3]
 - 電腦硬體組裝與優化
 - 系統重灌與維護
 - 網路故障排除
-- Windows API 整合（Go winres）
-- 開源套件維護（NPM packages）
+- Windows API 整合（Go `winres` / `syso` / `walk` / `win`）
+- 開源套件與公開 Fork 維護（詳見 [開源維護清單](/open-source)）
