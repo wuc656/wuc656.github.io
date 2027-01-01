@@ -311,7 +311,7 @@ function formatTime(ts: any): string {
       <div>
         <h3>留言與交流</h3>
         <p>
-          登入 Google 可使用<strong>實名留言</strong>；未登入則會記錄 IP 與裝置指紋雜湊作為匿名紀錄（間隔 30 秒）。
+          登入 Google 可使用<strong>實名留言</strong>；未登入則會記錄 IP 與裝置指紋雜湊作為匿名留言。
         </p>
       </div>
       <div class="wuc-comments-auth">
