@@ -684,7 +684,7 @@ html { scroll-behavior: smooth; }
   margin-left: auto;
   font-size: 12px;
   color: var(--vp-c-brand-1);
-  text-decoration: none;
+  text-decoration: none !important;
 }
 
 .wuc-bento-icon {
@@ -732,32 +732,47 @@ html { scroll-behavior: smooth; }
   font-size: 13px;
   font-weight: 600;
   color: var(--vp-c-brand-1);
-  text-decoration: none;
+  text-decoration: none !important;
 }
 
-.wuc-repo-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+.wuc-repo-list,
+.vp-doc .wuc-repo-list {
+  list-style: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
 }
 
+.wuc-repo-list li,
+.vp-doc .wuc-repo-list li {
+  margin: 0 !important;
+  padding: 0 !important;
+  display: flex;
+}
+
 @media (max-width: 640px) {
-  .wuc-repo-list {
+  .wuc-repo-list,
+  .vp-doc .wuc-repo-list {
     grid-template-columns: 1fr;
   }
 }
 
 .wuc-repo-list a {
-  display: block;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
   padding: 10px 12px;
   border-radius: 12px;
   border: 1px solid var(--vp-c-divider);
   background: var(--vp-c-bg);
-  text-decoration: none;
+  text-decoration: none !important;
   transition: border-color 0.2s ease, transform 0.15s ease;
+}
+
+.wuc-repo-list a::after {
+  display: none !important;
 }
 
 .wuc-repo-list a:hover {
@@ -809,7 +824,7 @@ html { scroll-behavior: smooth; }
   border-radius: 12px;
   border: 1px solid var(--vp-c-divider);
   background: var(--vp-c-bg);
-  text-decoration: none;
+  text-decoration: none !important;
   display: flex;
   flex-direction: column;
   gap: 2px;
