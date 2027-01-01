@@ -68,5 +68,6 @@ export default {
     app.component('JsonConverterTool', defineAsyncComponent(() => import('./components/JsonConverterTool.vue')))
     app.component('MinecraftTool', defineAsyncComponent(() => import('./components/MinecraftTool.vue')))
     app.component('JwtCodecTool', defineAsyncComponent(() => import('./components/JwtCodecTool.vue')))
+    app.component('CronTimestampTool', defineAsyncComponent(() => import('./components/CronTimestampTool.vue')))
   }
 }

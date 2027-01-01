@@ -23,4 +23,9 @@ outline: false
     <h2><a href="/tools/jwt-codec">JWT 解析與編解碼 / Hash 工具</a></h2>
     <p class="wuc-post-desc">本機解碼 JWT Header / Payload（自動換算 <code>iat</code>/<code>exp</code> 與過期狀態），並提供 Base64 / URL 編解碼與 SHA-256 / SHA-512 雜湊計算。</p>
   </article>
+
+  <article class="wuc-bento-card wuc-post-card">
+    <h2><a href="/tools/cron-timestamp">Cron 排程解析與 Unix 時間戳換算</a></h2>
+    <p class="wuc-post-desc">解析 5 欄標準 Cron 表達式並預覽未來 5 次執行時間（台灣時間／UTC），支援秒／毫秒 Unix 時間戳雙向換算。</p>
+  </article>
 </div>
