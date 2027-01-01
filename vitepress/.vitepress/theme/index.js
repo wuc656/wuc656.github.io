@@ -65,5 +65,7 @@ export default {
     app.component('HomeBento', defineAsyncComponent(() => import('./components/HomeBento.vue')))
     app.component('AdminDashboard', defineAsyncComponent(() => import('./components/AdminDashboard.vue')))
     app.component('PostsIndex', defineAsyncComponent(() => import('./components/PostsIndex.vue')))
+    app.component('JsonConverterTool', defineAsyncComponent(() => import('./components/JsonConverterTool.vue')))
+    app.component('MinecraftTool', defineAsyncComponent(() => import('./components/MinecraftTool.vue')))
   }
 }
