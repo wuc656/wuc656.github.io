@@ -32,15 +32,15 @@ export default defineConfig({
       { text: '關於我', link: '/about' },
       { text: '技術能力', link: '/skills' },
       { text: '專案作品', link: '/projects' },
-      { text: '開源維護', link: '/open-source' },
-      { text: '技術文章', link: '/posts/' },
-      { text: '實用工具', link: '/tools/' },
       { text: '職涯歷程', link: '/career' },
       { text: '留言板', link: '/guestbook' },
       { text: '聯絡方式', link: '/links' },
       {
         text: '更多',
         items: [
+          { text: '開源維護', link: '/open-source' },
+          { text: '技術文章', link: '/posts/' },
+          { text: '實用工具', link: '/tools/' },
           { text: '履歷摘要', link: '/resume' },
           { text: '使用工具', link: '/uses' },
           { text: 'Minecraft 伺服器', link: '/minecraft' },
