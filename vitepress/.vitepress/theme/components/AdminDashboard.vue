@@ -259,10 +259,10 @@ const targetPushSubs = computed(() => {
 function getPushProvider(endpoint: string): string {
   if (!endpoint) return '未知'
   const lower = endpoint.toLowerCase()
-  if (lower.includes('fcm.googleapis.com')) return 'FCM (Chrome/Edge/Android)'
-  if (lower.includes('web.push.apple.com')) return 'Apple Push'
-  if (lower.includes('updates.push.services.mozilla.com')) return 'Mozilla Push'
-  if (lower.includes('notify.windows.com')) return 'Windows WNS'
+  if (lower.includes('fcm.googleapis.com')) return 'FCM'
+  if (lower.includes('web.push.apple.com')) return 'Apple'
+  if (lower.includes('updates.push.services.mozilla.com')) return 'Mozilla'
+  if (lower.includes('notify.windows.com')) return 'WNS'
   try {
     return new URL(endpoint).hostname
   } catch {
@@ -1040,43 +1040,45 @@ function formatTime(ts: any): string {
           </div>
         </div>
 
-        <div class="wuc-admin-panel">
+        <div class="wuc-admin-panel wuc-push-panel">
           <div class="wuc-panel-head">
             <h2>訂閱裝置清單（{{ filteredPushSubs.length }}）</h2>
           </div>
 
-          <div class="wuc-admin-toolbar">
+          <div class="wuc-push-controls">
             <input
               v-model="pushSearch"
               class="wuc-search-input"
               type="search"
-              placeholder="搜尋備註、裝置、Email、姓名、指紋、IP、時區或 endpoint..."
+              placeholder="搜尋備註、裝置、Email、指紋、IP、時區或 endpoint..."
             />
-          </div>
-
-          <div class="wuc-batch-bar">
-            <label class="wuc-check-label">
+            <label class="wuc-push-select-all">
               <input type="checkbox" :checked="allFilteredPushSelected" @change="toggleSelectAllPush" />
-              全選目前篩選結果（{{ filteredPushSubs.length }} 個裝置）
+              全選（已選 {{ selectedPushIds.length }}）
             </label>
           </div>
 
           <div v-if="filteredPushSubs.length === 0" class="wuc-empty-box">目前沒有符合條件的推播訂閱裝置。</div>
-          <div v-else class="wuc-admin-list">
-            <article v-for="s in filteredPushSubs" :key="s.id" class="wuc-comment-card">
-              <div class="wuc-comment-meta">
-                <div class="wuc-comment-author">
+          <div v-else class="wuc-push-list">
+            <article
+              v-for="s in filteredPushSubs"
+              :key="s.id"
+              class="wuc-push-card"
+              :class="{ 'is-selected': selectedPushIds.includes(s.id) }"
+            >
+              <div class="wuc-push-head">
+                <div class="wuc-push-title-wrap">
                   <input
                     type="checkbox"
                     :checked="selectedPushIds.includes(s.id)"
                     :aria-label="`選取裝置 ${s.id}`"
                     @change="toggleSelectPush(s.id)"
                   />
-                  <strong>{{ s.label || s.device || '未命名裝置' }}</strong>
+                  <strong class="wuc-push-name">{{ s.label || s.device || '未命名裝置' }}</strong>
                   <span v-if="s.isPwa" class="wuc-verified-pill">PWA</span>
                   <span class="wuc-anon-pill">{{ getPushProvider(s.endpoint) }}</span>
                 </div>
-                <div class="wuc-comment-right">
+                <div class="wuc-push-actions">
                   <span v-if="s.updatedAt" class="wuc-notice-time">{{ formatTime(s.updatedAt) }}</span>
                   <button class="wuc-action-link" type="button" @click="startEditLabel(s)">
                     {{ editingLabelId === s.id ? '取消' : s.label ? '編輯備註' : '備註' }}
@@ -1092,33 +1094,57 @@ function formatTime(ts: any): string {
                 </div>
               </div>
 
-              <div class="wuc-comment-fp">
-                <span v-if="s.userName || s.userEmail">帳號：{{ s.userName || '' }}{{ s.userEmail ? ` (${s.userEmail})` : '' }}</span>
-                <span v-if="s.device">裝置：{{ s.device }}</span>
-                <span v-if="s.platform">平台：{{ s.platform }}</span>
-                <span v-if="s.screen">解析度：{{ s.screen }}</span>
-                <span v-if="s.fpHash">指紋：#{{ s.fpHash }}</span>
-                <span v-if="s.ip || s.ipMasked">IP：{{ s.ip || s.ipMasked }}</span>
-                <span v-if="s.language">語系：{{ s.language }}</span>
-                <span v-if="s.timezone">時區：{{ s.timezone }}</span>
+              <div class="wuc-push-meta-grid">
+                <div v-if="s.userName || s.userEmail" class="wuc-push-kv">
+                  <span class="k">帳號</span>
+                  <span class="v">{{ s.userName || '' }}{{ s.userEmail ? (s.userName ? ` (${s.userEmail})` : s.userEmail) : '' }}</span>
+                </div>
+                <div v-if="s.device" class="wuc-push-kv">
+                  <span class="k">裝置</span>
+                  <span class="v">{{ s.device }}</span>
+                </div>
+                <div v-if="s.platform" class="wuc-push-kv">
+                  <span class="k">平台</span>
+                  <span class="v">{{ s.platform }}</span>
+                </div>
+                <div v-if="s.screen" class="wuc-push-kv">
+                  <span class="k">解析度</span>
+                  <span class="v mono">{{ s.screen }}</span>
+                </div>
+                <div v-if="s.fpHash" class="wuc-push-kv">
+                  <span class="k">指紋</span>
+                  <span class="v mono">#{{ s.fpHash }}</span>
+                </div>
+                <div v-if="s.ip || s.ipMasked" class="wuc-push-kv">
+                  <span class="k">IP</span>
+                  <span class="v mono">{{ s.ip || s.ipMasked }}</span>
+                </div>
+                <div v-if="s.language" class="wuc-push-kv">
+                  <span class="k">語系</span>
+                  <span class="v">{{ s.language }}</span>
+                </div>
+                <div v-if="s.timezone" class="wuc-push-kv">
+                  <span class="k">時區</span>
+                  <span class="v">{{ s.timezone }}</span>
+                </div>
               </div>
 
-              <div v-if="editingLabelId === s.id" class="wuc-reply-box">
+              <div v-if="editingLabelId === s.id" class="wuc-push-label-edit">
                 <input
                   v-model="labelDraft"
                   type="text"
                   maxlength="60"
                   placeholder="輸入裝置備註（例如：主力手機、公司電腦）..."
+                  @keyup.enter="savePushLabel(s.id)"
                 />
-                <div class="wuc-reply-actions">
-                  <button class="wuc-primary-btn" type="button" @click="savePushLabel(s.id)">儲存備註</button>
-                </div>
+                <button class="wuc-primary-btn" type="button" @click="savePushLabel(s.id)">儲存</button>
+                <button class="wuc-auth-btn" type="button" @click="startEditLabel(s)">取消</button>
               </div>
 
-              <div v-if="expandedPushId === s.id" class="wuc-comment-fp" style="margin-top: 0.5rem; word-break: break-all;">
-                <span><strong>文件 ID：</strong><code>{{ s.id }}</code></span>
-                <span v-if="s.userAgent"><strong>User-Agent：</strong>{{ s.userAgent }}</span>
-                <span><strong>Endpoint：</strong><code>{{ s.endpoint }}</code></span>
+              <div v-if="expandedPushId === s.id" class="wuc-push-details">
+                <div><strong>文件 ID</strong><code>{{ s.id }}</code></div>
+                <div v-if="s.userAgent"><strong>User-Agent</strong>{{ s.userAgent }}</div>
+                <div><strong>Endpoint</strong><code>{{ s.endpoint }}</code></div>
               </div>
             </article>
           </div>
