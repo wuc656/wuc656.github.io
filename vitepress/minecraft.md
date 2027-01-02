@@ -97,11 +97,3 @@ outline: [2, 3]
     <span><a href="https://www.facebook.com/groups/dongserver/">玩家社團</a></span>
   </div>
 </div>
-
-::: details 可延伸整理的文件
-- 伺服器規則與指令頁
-- 插件與功能介紹
-- 優質玩家驗證流程
-- 伺服器維護紀錄
-- 伺服器宣傳素材與影片索引
-:::
