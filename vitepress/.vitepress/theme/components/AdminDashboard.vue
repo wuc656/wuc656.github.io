@@ -186,9 +186,29 @@ interface PushSubItem {
   id: string
   endpoint: string
   keys: { p256dh: string; auth: string }
+  userAgent?: string
+  device?: string
+  platform?: string
+  language?: string
+  timezone?: string
+  screen?: string
+  isPwa?: boolean
+  fpHash?: string
+  ip?: string
+  ipMasked?: string
+  userUid?: string
+  userEmail?: string
+  userName?: string
+  label?: string
+  updatedAt?: any
 }
 
 const pushSubs = ref<PushSubItem[]>([])
+const pushSearch = ref('')
+const selectedPushIds = ref<string[]>([])
+const expandedPushId = ref<string | null>(null)
+const editingLabelId = ref<string | null>(null)
+const labelDraft = ref('')
 const pushTitle = ref('')
 const pushBody = ref('')
 const pushUrl = ref('https://wuc656.github.io/')
@@ -199,13 +219,131 @@ const pushWorkerUrl = ref(
 const pushSending = ref(false)
 const pushStatus = ref('')
 
+const filteredPushSubs = computed(() => {
+  const q = pushSearch.value.trim().toLowerCase()
+  if (!q) return pushSubs.value
+  return pushSubs.value.filter((s) => {
+    const hay = [
+      s.label,
+      s.device,
+      s.platform,
+      s.userName,
+      s.userEmail,
+      s.fpHash,
+      s.ip,
+      s.ipMasked,
+      s.language,
+      s.timezone,
+      s.screen,
+      s.userAgent,
+      s.endpoint
+    ]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase()
+    return hay.includes(q)
+  })
+})
+
+const allFilteredPushSelected = computed(() => {
+  if (filteredPushSubs.value.length === 0) return false
+  return filteredPushSubs.value.every((s) => selectedPushIds.value.includes(s.id))
+})
+
+const targetPushSubs = computed(() => {
+  if (selectedPushIds.value.length === 0) return pushSubs.value
+  const idSet = new Set(selectedPushIds.value)
+  return pushSubs.value.filter((s) => idSet.has(s.id))
+})
+
+function getPushProvider(endpoint: string): string {
+  if (!endpoint) return '未知'
+  const lower = endpoint.toLowerCase()
+  if (lower.includes('fcm.googleapis.com')) return 'FCM (Chrome/Edge/Android)'
+  if (lower.includes('web.push.apple.com')) return 'Apple Push'
+  if (lower.includes('updates.push.services.mozilla.com')) return 'Mozilla Push'
+  if (lower.includes('notify.windows.com')) return 'Windows WNS'
+  try {
+    return new URL(endpoint).hostname
+  } catch {
+    return '其他'
+  }
+}
+
+function toggleSelectPush(id: string) {
+  const idx = selectedPushIds.value.indexOf(id)
+  if (idx >= 0) selectedPushIds.value.splice(idx, 1)
+  else selectedPushIds.value.push(id)
+}
+
+function toggleSelectAllPush() {
+  if (allFilteredPushSelected.value) {
+    const removeSet = new Set(filteredPushSubs.value.map((s) => s.id))
+    selectedPushIds.value = selectedPushIds.value.filter((id) => !removeSet.has(id))
+  } else {
+    const next = new Set(selectedPushIds.value)
+    for (const s of filteredPushSubs.value) next.add(s.id)
+    selectedPushIds.value = Array.from(next)
+  }
+}
+
+function startEditLabel(s: PushSubItem) {
+  if (editingLabelId.value === s.id) {
+    editingLabelId.value = null
+    labelDraft.value = ''
+    return
+  }
+  editingLabelId.value = s.id
+  labelDraft.value = s.label || ''
+}
+
+async function savePushLabel(id: string) {
+  if (!fb || !isAdmin.value) return
+  const nextLabel = labelDraft.value.trim().slice(0, 60)
+  try {
+    await fb.firestoreMod.updateDoc(
+      fb.firestoreMod.doc(fb.db, 'push_subscriptions', id),
+      { label: nextLabel }
+    )
+    const target = pushSubs.value.find((s) => s.id === id)
+    if (target) target.label = nextLabel
+    editingLabelId.value = null
+    labelDraft.value = ''
+    pushStatus.value = '已更新裝置備註'
+  } catch (e: any) {
+    pushStatus.value = `更新備註失敗：${e?.message || e}`
+  }
+}
+
+async function deletePushSub(id: string) {
+  if (!fb || !isAdmin.value) return
+  if (typeof window !== 'undefined' && !window.confirm('確定要刪除此推播訂閱裝置？')) return
+  try {
+    await fb.firestoreMod.deleteDoc(fb.firestoreMod.doc(fb.db, 'push_subscriptions', id))
+    pushSubs.value = pushSubs.value.filter((s) => s.id !== id)
+    selectedPushIds.value = selectedPushIds.value.filter((x) => x !== id)
+    if (expandedPushId.value === id) expandedPushId.value = null
+    pushStatus.value = '已刪除推播訂閱'
+  } catch (e: any) {
+    pushStatus.value = `刪除訂閱失敗：${e?.message || e}`
+  }
+}
+
+function toTimestampMs(val: any): number {
+  if (!val) return 0
+  if (typeof val.toMillis === 'function') return val.toMillis()
+  if (typeof val.seconds === 'number') return val.seconds * 1000
+  const d = new Date(val).getTime()
+  return Number.isNaN(d) ? 0 : d
+}
+
 async function loadPushSubscriptions() {
   if (!fb || !isAdmin.value) return
   try {
     const snap = await fb.firestoreMod.getDocs(
       fb.firestoreMod.collection(fb.db, 'push_subscriptions')
     )
-    pushSubs.value = snap.docs
+    const items = snap.docs
       .map((d) => {
         const data = d.data() as Partial<PushSubItem>
         return {
@@ -214,10 +352,28 @@ async function loadPushSubscriptions() {
           keys: {
             p256dh: data.keys?.p256dh || '',
             auth: data.keys?.auth || ''
-          }
+          },
+          userAgent: data.userAgent || '',
+          device: data.device || '',
+          platform: data.platform || '',
+          language: data.language || '',
+          timezone: data.timezone || '',
+          screen: data.screen || '',
+          isPwa: Boolean(data.isPwa),
+          fpHash: data.fpHash || '',
+          ip: data.ip || '',
+          ipMasked: data.ipMasked || '',
+          userUid: data.userUid || '',
+          userEmail: data.userEmail || '',
+          userName: data.userName || '',
+          label: data.label || '',
+          updatedAt: data.updatedAt
         }
       })
       .filter((s) => s.endpoint && s.keys.p256dh && s.keys.auth)
+    items.sort((a, b) => toTimestampMs(b.updatedAt) - toTimestampMs(a.updatedAt))
+    pushSubs.value = items
+    selectedPushIds.value = selectedPushIds.value.filter((id) => items.some((s) => s.id === id))
   } catch (e: any) {
     pushStatus.value = `讀取訂閱名單失敗：${e?.message || e}`
   }
@@ -234,8 +390,9 @@ async function sendWebPush() {
     pushStatus.value = '請填寫推播標題與內容'
     return
   }
-  if (pushSubs.value.length === 0) {
-    pushStatus.value = '目前沒有任何推播訂閱者'
+  const targets = targetPushSubs.value
+  if (targets.length === 0) {
+    pushStatus.value = '目前沒有任何符合的推播訂閱者'
     return
   }
 
@@ -246,7 +403,7 @@ async function sendWebPush() {
   }
 
   pushSending.value = true
-  pushStatus.value = '正在發送推播...'
+  pushStatus.value = `正在發送推播給 ${targets.length} 個裝置...`
   try {
     const idToken = await fb.auth.currentUser.getIdToken()
     const batchSize = 30
@@ -254,8 +411,12 @@ async function sendWebPush() {
     let totalFailed = 0
     const allExpired: string[] = []
 
-    for (let i = 0; i < pushSubs.value.length; i += batchSize) {
-      const batch = pushSubs.value.slice(i, i + batchSize)
+    for (let i = 0; i < targets.length; i += batchSize) {
+      const batch = targets.slice(i, i + batchSize).map((s) => ({
+        id: s.id,
+        endpoint: s.endpoint,
+        keys: s.keys
+      }))
       const res = await fetch(`${baseUrl}/send`, {
         method: 'POST',
         headers: {
@@ -284,7 +445,9 @@ async function sendWebPush() {
       await fb.firestoreMod.deleteDoc(fb.firestoreMod.doc(fb.db, 'push_subscriptions', id))
     }
     if (allExpired.length > 0) {
-      pushSubs.value = pushSubs.value.filter((s) => !allExpired.includes(s.id))
+      const expiredSet = new Set(allExpired)
+      pushSubs.value = pushSubs.value.filter((s) => !expiredSet.has(s.id))
+      selectedPushIds.value = selectedPushIds.value.filter((id) => !expiredSet.has(id))
     }
 
     pushStatus.value = `發送完成：成功 ${totalSent}、失敗 ${totalFailed}` +
@@ -855,11 +1018,109 @@ function formatTime(ts: any): string {
             <input v-model="pushUrl" type="url" placeholder="點擊後開啟的連結（選填）" />
             <div class="wuc-export-row">
               <button class="wuc-primary-btn" type="button" :disabled="pushSending" @click="sendWebPush">
-                {{ pushSending ? '發送中...' : '立即發送 Web Push' }}
+                {{
+                  pushSending
+                    ? '發送中...'
+                    : selectedPushIds.length > 0
+                      ? `發送給已選裝置（${selectedPushIds.length}）`
+                      : `發送給全部裝置（${pushSubs.length}）`
+                }}
               </button>
-              <button class="wuc-auth-btn" type="button" @click="loadPushSubscriptions">重新整理訂閱數</button>
+              <button
+                v-if="selectedPushIds.length > 0"
+                class="wuc-auth-btn"
+                type="button"
+                @click="selectedPushIds = []"
+              >
+                清除勾選
+              </button>
+              <button class="wuc-auth-btn" type="button" @click="loadPushSubscriptions">重新整理</button>
             </div>
             <p v-if="pushStatus" class="wuc-notice-time">{{ pushStatus }}</p>
+          </div>
+        </div>
+
+        <div class="wuc-admin-panel">
+          <div class="wuc-panel-head">
+            <h2>訂閱裝置清單（{{ filteredPushSubs.length }}）</h2>
+          </div>
+
+          <div class="wuc-admin-toolbar">
+            <input
+              v-model="pushSearch"
+              class="wuc-search-input"
+              type="search"
+              placeholder="搜尋備註、裝置、Email、姓名、指紋、IP、時區或 endpoint..."
+            />
+          </div>
+
+          <div class="wuc-batch-bar">
+            <label class="wuc-check-label">
+              <input type="checkbox" :checked="allFilteredPushSelected" @change="toggleSelectAllPush" />
+              全選目前篩選結果（{{ filteredPushSubs.length }} 個裝置）
+            </label>
+          </div>
+
+          <div v-if="filteredPushSubs.length === 0" class="wuc-empty-box">目前沒有符合條件的推播訂閱裝置。</div>
+          <div v-else class="wuc-admin-list">
+            <article v-for="s in filteredPushSubs" :key="s.id" class="wuc-comment-card">
+              <div class="wuc-comment-meta">
+                <div class="wuc-comment-author">
+                  <input
+                    type="checkbox"
+                    :checked="selectedPushIds.includes(s.id)"
+                    :aria-label="`選取裝置 ${s.id}`"
+                    @change="toggleSelectPush(s.id)"
+                  />
+                  <strong>{{ s.label || s.device || '未命名裝置' }}</strong>
+                  <span v-if="s.isPwa" class="wuc-verified-pill">PWA</span>
+                  <span class="wuc-anon-pill">{{ getPushProvider(s.endpoint) }}</span>
+                </div>
+                <div class="wuc-comment-right">
+                  <span v-if="s.updatedAt" class="wuc-notice-time">{{ formatTime(s.updatedAt) }}</span>
+                  <button class="wuc-action-link" type="button" @click="startEditLabel(s)">
+                    {{ editingLabelId === s.id ? '取消' : s.label ? '編輯備註' : '備註' }}
+                  </button>
+                  <button
+                    class="wuc-action-link"
+                    type="button"
+                    @click="expandedPushId = expandedPushId === s.id ? null : s.id"
+                  >
+                    {{ expandedPushId === s.id ? '收起' : '詳細' }}
+                  </button>
+                  <button class="wuc-del-btn" type="button" @click="deletePushSub(s.id)">刪除</button>
+                </div>
+              </div>
+
+              <div class="wuc-comment-fp">
+                <span v-if="s.userName || s.userEmail">帳號：{{ s.userName || '' }}{{ s.userEmail ? ` (${s.userEmail})` : '' }}</span>
+                <span v-if="s.device">裝置：{{ s.device }}</span>
+                <span v-if="s.platform">平台：{{ s.platform }}</span>
+                <span v-if="s.screen">解析度：{{ s.screen }}</span>
+                <span v-if="s.fpHash">指紋：#{{ s.fpHash }}</span>
+                <span v-if="s.ip || s.ipMasked">IP：{{ s.ip || s.ipMasked }}</span>
+                <span v-if="s.language">語系：{{ s.language }}</span>
+                <span v-if="s.timezone">時區：{{ s.timezone }}</span>
+              </div>
+
+              <div v-if="editingLabelId === s.id" class="wuc-reply-box">
+                <input
+                  v-model="labelDraft"
+                  type="text"
+                  maxlength="60"
+                  placeholder="輸入裝置備註（例如：主力手機、公司電腦）..."
+                />
+                <div class="wuc-reply-actions">
+                  <button class="wuc-primary-btn" type="button" @click="savePushLabel(s.id)">儲存備註</button>
+                </div>
+              </div>
+
+              <div v-if="expandedPushId === s.id" class="wuc-comment-fp" style="margin-top: 0.5rem; word-break: break-all;">
+                <span><strong>文件 ID：</strong><code>{{ s.id }}</code></span>
+                <span v-if="s.userAgent"><strong>User-Agent：</strong>{{ s.userAgent }}</span>
+                <span><strong>Endpoint：</strong><code>{{ s.endpoint }}</code></span>
+              </div>
+            </article>
           </div>
         </div>
       </div>

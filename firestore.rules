@@ -59,16 +59,55 @@ service cloud.firestore {
       allow create, update, delete: if isAdmin();
     }
 
-    // 標準 Web Push 訂閱名單（僅管理員可讀取與刪除）
+    // 標準 Web Push 訂閱名單（僅管理員可讀取、刪除與編輯 label 備註）
     match /push_subscriptions/{subId} {
+      function isValidOptionalString(data, field, maxLen) {
+        return !(field in data)
+          || (data[field] is string && data[field].size() <= maxLen);
+      }
+
+      function isValidPushSubscription(data) {
+        return data.endpoint is string
+          && data.endpoint.size() >= 20
+          && data.endpoint.size() <= 1000
+          && data.keys is map
+          && data.keys.keys().hasOnly(['p256dh', 'auth'])
+          && data.keys.p256dh is string
+          && data.keys.p256dh.size() > 0
+          && data.keys.auth is string
+          && data.keys.auth.size() > 0
+          && isValidOptionalString(data, 'userAgent', 250)
+          && isValidOptionalString(data, 'device', 80)
+          && isValidOptionalString(data, 'platform', 60)
+          && isValidOptionalString(data, 'language', 32)
+          && isValidOptionalString(data, 'timezone', 64)
+          && isValidOptionalString(data, 'screen', 32)
+          && (!('isPwa' in data) || data.isPwa is bool)
+          && isValidOptionalString(data, 'fpHash', 32)
+          && isValidOptionalString(data, 'ip', 64)
+          && isValidOptionalString(data, 'ipMasked', 64)
+          && isValidOptionalString(data, 'userUid', 128)
+          && isValidOptionalString(data, 'userEmail', 120)
+          && isValidOptionalString(data, 'userName', 80);
+      }
+
       allow read, delete: if isAdmin();
-      allow create, update: if request.resource.data.keys().hasOnly(['endpoint', 'keys', 'userAgent', 'updatedAt'])
-        && request.resource.data.endpoint is string
-        && request.resource.data.endpoint.size() >= 20
-        && request.resource.data.endpoint.size() <= 1000
-        && request.resource.data.keys is map
-        && request.resource.data.keys.p256dh is string
-        && request.resource.data.keys.auth is string;
+      allow create: if isAdmin() || (
+        request.resource.data.keys().hasOnly([
+          'endpoint', 'keys', 'userAgent', 'device', 'platform',
+          'language', 'timezone', 'screen', 'isPwa', 'fpHash',
+          'ip', 'ipMasked', 'userUid', 'userEmail', 'userName', 'updatedAt'
+        ])
+        && isValidPushSubscription(request.resource.data)
+      );
+      allow update: if isAdmin() || (
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'endpoint', 'keys', 'userAgent', 'device', 'platform',
+          'language', 'timezone', 'screen', 'isPwa', 'fpHash',
+          'ip', 'ipMasked', 'userUid', 'userEmail', 'userName', 'updatedAt'
+        ])
+        && isValidPushSubscription(request.resource.data)
+      );
     }
   }
 }

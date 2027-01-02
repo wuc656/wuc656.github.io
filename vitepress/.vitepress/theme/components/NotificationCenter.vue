@@ -8,10 +8,12 @@ import {
   isAdminUser,
   hasAuthSessionHint,
   setAuthSessionHint,
+  getVisitorFingerprint,
   type LoadedFirebase
 } from '../firebase'
 
 const vapidPublicKey = import.meta.env.VITE_WEB_PUSH_VAPID_PUBLIC_KEY || ''
+const PUSH_META_KEY = 'wuc656_push_meta_v2'
 
 const user = ref<User | null>(null)
 const authRestoring = ref(false)
@@ -50,6 +52,83 @@ async function sha256Hex(text: string): Promise<string> {
     .join('')
 }
 
+let pushMetaSyncing = false
+
+async function collectPushDeviceInfo(): Promise<Record<string, unknown>> {
+  const fp = await getVisitorFingerprint()
+  const nav = typeof navigator !== 'undefined' ? navigator : null
+  const scr = typeof screen !== 'undefined' ? screen : null
+  const uaData = (nav as any)?.userAgentData
+  const platformRaw = uaData?.platform || nav?.platform || ''
+  const tz = Intl?.DateTimeFormat?.().resolvedOptions?.().timeZone || ''
+  const isPwa =
+    typeof window !== 'undefined'
+      ? Boolean(
+          window.matchMedia?.('(display-mode: standalone)').matches ||
+            (nav as any)?.standalone
+        )
+      : false
+
+  const info: Record<string, unknown> = {
+    userAgent: (nav?.userAgent || '').slice(0, 200),
+    device: (fp.device || '').slice(0, 80),
+    platform: String(platformRaw).slice(0, 60),
+    language: (nav?.language || '').slice(0, 32),
+    timezone: String(tz).slice(0, 64),
+    screen: scr ? `${scr.width}x${scr.height}`.slice(0, 32) : '',
+    isPwa,
+    fpHash: (fp.fpHash || '').slice(0, 32),
+    ip: (fp.ip || '').slice(0, 64),
+    ipMasked: (fp.ipMasked || '').slice(0, 64)
+  }
+
+  if (user.value) {
+    if (user.value.uid) info.userUid = user.value.uid.slice(0, 128)
+    if (user.value.email) info.userEmail = user.value.email.slice(0, 120)
+    if (user.value.displayName) info.userName = user.value.displayName.slice(0, 80)
+  }
+
+  return info
+}
+
+async function syncExistingPushMetadata() {
+  if (pushMetaSyncing || !fb || !pushSubscribed.value || typeof window === 'undefined') return
+  try {
+    if (localStorage.getItem(PUSH_META_KEY) === '1') return
+  } catch {
+    return
+  }
+  pushMetaSyncing = true
+  try {
+    const reg = await navigator.serviceWorker.ready
+    const sub = await reg.pushManager.getSubscription()
+    if (!sub) return
+    const json = sub.toJSON()
+    if (!json.endpoint || !json.keys?.p256dh || !json.keys?.auth) return
+    const docId = await sha256Hex(json.endpoint)
+    const info = await collectPushDeviceInfo()
+    await fb.firestoreMod.setDoc(
+      fb.firestoreMod.doc(fb.db, 'push_subscriptions', docId),
+      {
+        endpoint: json.endpoint,
+        keys: { p256dh: json.keys.p256dh, auth: json.keys.auth },
+        ...info,
+        updatedAt: fb.firestoreMod.serverTimestamp()
+      },
+      { merge: true }
+    )
+    try {
+      localStorage.setItem(PUSH_META_KEY, '1')
+    } catch {
+      // ignore
+    }
+  } catch {
+    // ignore silent sync errors
+  } finally {
+    pushMetaSyncing = false
+  }
+}
+
 function ensureFirebase(): Promise<void> {
   if (!isFirebaseConfigured) return Promise.resolve()
   if (fbInitPromise) return fbInitPromise
@@ -57,6 +136,7 @@ function ensureFirebase(): Promise<void> {
     .then((loaded) => {
       if (!loaded || unmounted) return
       fb = loaded
+      void syncExistingPushMetadata()
     })
     .catch((err) => {
       fbInitPromise = null
@@ -158,15 +238,25 @@ async function togglePushSubscription() {
     await ensureFirebase()
     if (!fb) throw new Error('Firebase 尚未載入完成')
     const docId = await sha256Hex(json.endpoint)
-    await fb.firestoreMod.setDoc(fb.firestoreMod.doc(fb.db, 'push_subscriptions', docId), {
-      endpoint: json.endpoint,
-      keys: {
-        p256dh: json.keys.p256dh,
-        auth: json.keys.auth
+    const info = await collectPushDeviceInfo()
+    await fb.firestoreMod.setDoc(
+      fb.firestoreMod.doc(fb.db, 'push_subscriptions', docId),
+      {
+        endpoint: json.endpoint,
+        keys: {
+          p256dh: json.keys.p256dh,
+          auth: json.keys.auth
+        },
+        ...info,
+        updatedAt: fb.firestoreMod.serverTimestamp()
       },
-      userAgent: navigator.userAgent.slice(0, 200),
-      updatedAt: fb.firestoreMod.serverTimestamp()
-    })
+      { merge: true }
+    )
+    try {
+      localStorage.setItem(PUSH_META_KEY, '1')
+    } catch {
+      // ignore
+    }
 
     pushSubscribed.value = true
     showToast('已開啟 Web Push 背景推播')
