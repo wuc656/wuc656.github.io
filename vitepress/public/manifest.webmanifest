@@ -1,7 +1,7 @@
 {
   "name": "wuc656 — 吳彥東（東東）個人網站",
   "short_name": "wuc656",
-  "description": "吳彥東（東東 / wuc656）的全端工程、ERP Web 化、Minecraft 伺服器、即時通知與留言板。",
+  "description": "吳彥東（東東 / wuc656）的全端工程、ERP Web 化、技術文章、實用工具箱與留言板。",
   "id": "/",
   "start_url": "/",
   "scope": "/",

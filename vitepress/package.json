@@ -1,9 +1,9 @@
 {
+  "type": "module",
   "scripts": {
     "docs:dev": "vitepress dev",
     "docs:build": "vitepress build",
-    "docs:preview": "vitepress preview",
-    "docs:sync": "vitepress build && node scripts/sync-dist.mjs"
+    "docs:preview": "vitepress preview"
   },
   "dependencies": {
     "@docsearch/css": "^5.3.0",

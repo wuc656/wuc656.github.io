@@ -21,7 +21,7 @@
 - `workers/web-push/`：Cloudflare Worker（`wuc656-web-push`），使用 Google JWK 驗證管理員 Firebase RS256 ID Token 後，透過 `@block65/webcrypto-web-push` 發送標準 VAPID Web Push
 - `firestore.rules` / `firestore.indexes.json`：Firebase 專案 `wuc656-personal-site`（區域 `asia-east1`）安全規則與複合索引
 - **根目錄保留靜態檔案**：`cmis/`、`CMISAUPD/`、`CMIS客戶端連主機允許無密碼.reg`、`robots.txt`（由 `.github/workflows/deploy.yml` 複製進發佈產物，**禁止刪除或搬移**）
-- **舊腳本注意**：**切勿執行 `npm run docs:sync`**（`vitepress/scripts/sync-dist.mjs` 為舊版把 `dist` 複製到 repo 根目錄的遺留腳本；現在全面改由 GitHub Actions 部署，`main` 分支不可提交打包產物 `assets/` 或根目錄 `*.html`）
+- **部署產物注意**：現在全面改由 GitHub Actions 部署，`main` 分支不可提交打包產物 `assets/` 或根目錄 `*.html`（舊版 `docs:sync` / `sync-dist.mjs` 已移除）
 
 ## 常用指令
 
@@ -58,7 +58,7 @@ gcloud alpha firebase security-rules release "cloud.firestore/(default)" \
 - **延遲載入**：首屏絕不靜態匯入 `firebase/*` 或重型套件；一律透過 `firebase.ts` 的 `loadFirebase()` 在互動或進入視窗時動態載入。新增供 Markdown 使用的互動 Vue 元件，應在 `vitepress/.vitepress/theme/index.js` 以 `defineAsyncComponent` 註冊。
 - **第三方嵌入**：優先使用原生輕量做法（例如 YouTube `loading="lazy"` 播放清單 `<iframe>` 或點擊載入），不要撰寫複雜脆弱的建置期網頁爬蟲。
 - **`.vp-doc` 樣式覆寫**：在 Markdown 內嵌自訂卡片或元件時，VitePress `.vp-doc` 預設的 `ul/li`、`a` 底線、`p` 間距權重很高，需在 `custom.css` 明確針對 `.vp-doc <selector>` 覆寫（必要時加 `!important`）。
-- **Service Worker**：若變更 `vitepress/public/sw.js` 的預快取清單或快取策略，記得遞增 `CACHE_NAME` 版本號（目前為 `wuc656-pwa-v3`）。
+- **Service Worker**：若變更 `vitepress/public/sw.js` 的預快取清單或快取策略，記得遞增 `CACHE_NAME` 版本號（目前為 `wuc656-pwa-v4`）。
 
 ## 內容、導覽與文案規範
 

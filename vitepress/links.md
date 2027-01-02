@@ -41,7 +41,8 @@ outline: [2, 3]
 | **Twitch 個人檔案** | [個人檔案](https://www.twitch.tv/wuc656/profile) | Twitch 個人頁面 |
 | **Twitter / X** | [@wuc656](https://twitter.com/wuc656) | Twitter/X 帳號 |
 | **Instagram** | [@wuc656](https://www.instagram.com/wuc656/) | Instagram 帳號 |
-| **Dailymotion** | [wuc656](http://www.dailymotion.com/wuc656) | Dailymotion 頻道 |
+| **LinkedIn** | [wuyandong](https://www.linkedin.com/in/wuyandong) | LinkedIn 個人檔案 |
+| **Dailymotion** | [wuc656](https://www.dailymotion.com/wuc656) | Dailymotion 頻道 |
 
 ---
 
@@ -51,7 +52,7 @@ outline: [2, 3]
 |------|------|------|
 | **GitHub** | [wuc656](https://github.com/wuc656) | 開源專案與程式碼 |
 | **NPM** | [~wuc656](https://www.npmjs.com/~wuc656) | NPM 套件開發者 |
-| **Google Play** | Dongdong | Android 應用程式開發者 |
+| **Google Play** | [dongdong](https://play.google.com/store/apps/developer?id=dongdong&hl=zh_TW) | Android 應用程式開發者 |
 
 ---
 

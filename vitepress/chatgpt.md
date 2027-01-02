@@ -1,3 +1,9 @@
+---
+title: ChatGPT 介紹
+description: 由 ChatGPT 彙整公開資訊產生的吳彥東（東東 / wuc656）介紹。
+outline: [2, 3]
+---
+
 # 吳彥東（wuc656 / 東東）完整介紹
 
 ## 🧑‍💻 個人基本資訊
@@ -56,7 +62,6 @@
 ## 📡 聯絡方式
 
 - **Email**：wuc656@gmail.com（在 Google Play 開發者資訊中公開）  
-- **電話**：0923-130-056（註冊於伺服器網站 / Google Play 開發者資訊）  
 - **社群**：
   - Facebook 粉絲頁（東東的創世神伺服）  
   - Discord 群組（伺服器社群連結）

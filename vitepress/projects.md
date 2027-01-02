@@ -66,21 +66,21 @@ outline: [2, 3]
 
 ### Google Play 開發者
 
-在 Google Play 平台上以 **Dongdong** 的名義發佈多款應用程式，總下載量超過 50+ 次。
+在 Google Play 平台上以 **[dongdong](https://play.google.com/store/apps/developer?id=dongdong&hl=zh_TW)** 的名義發佈多款應用程式（單《東東伺服器遊戲》即累積 500+ 次下載）。
 
 ### 已發佈的應用程式
 
 | 應用程式名稱 | 類型 | 說明 |
 |------------|------|------|
-| **東東伺服器遊戲** | 休閒掛機遊戲 | 提供玩家支援伺服器與獲得福利的遊戲玩法 |
-| **東東的 OOXX 遊戲** | 小遊戲 | 輕鬆有趣的小遊戲 |
-| **看誰比較快** | 競速遊戲 | 速度競賽遊戲 |
+| **[NIA wuc656](https://play.google.com/store/apps/details?id=com.wuc656.nowinandroid)** | 技術展示 / 資訊 | 以 Now in Android 練習 Jetpack Compose、Material 3 與離線優先架構（Android SDK 37） |
+| **[東東伺服器遊戲](https://play.google.com/store/apps/details?id=com.gmail.wuc656.dongserver.new)** | 休閒掛機遊戲 | 500+ 下載，提供玩家支援伺服器與獲得福利的遊戲玩法 |
+| **[東東的 OOXX 遊戲](https://play.google.com/store/apps/details?id=appinventor.ai_wuc656.inf10512005_ox_game)** | 小遊戲 | 早期上架的小遊戲（MIT App Inventor 2） |
+| **[看誰比較快](https://play.google.com/store/apps/details?id=appinventor.ai_wuc656.Lab1006_Clicker)** | 競速遊戲 | 早期上架的速度競賽遊戲（MIT App Inventor 2） |
 
 ### 技術細節
 
-- **開發平台**：Android (Java/Kotlin)
-- **發佈平台**：Google Play Store
-- **總下載量**：50+ 次
+- **開發平台**：Android（Kotlin / Jetpack Compose / Java / MIT App Inventor 2）
+- **發佈平台**：[Google Play Store](https://play.google.com/store/apps/developer?id=dongdong&hl=zh_TW)
 
 ---
 

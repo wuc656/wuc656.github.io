@@ -107,7 +107,7 @@ outline: [2, 3]
 
 ## 學歷、兵役與早年事蹟
 
-- **2023/09/19 – 2023/12/31**：4 個月常備兵役軍事訓練役（結訓）
+- **2023/09/19 – 2023/12/31**：4 個月空軍常備兵役軍事訓練役（新訓嘉義中坑 257 旅、下部隊台中清泉崗，年底結訓）
 - **2019 – 2023**：國立高雄科技大學（建工校區）資訊工程系畢業（在校期間曾記錄 110 級建工學生宿舍幹部改選與迎新活動）
 - **2016 – 2019**：臺中市私立僑泰高級中學 資訊科三年甲班畢業
 - **2013 – 2016**：大道國民中學畢業；2016 年國中教育會考取得 3A2B（A++、A+、A、B++、B+）；2015–2016 年與國文老師鄭麗美合作製作[2015 畢業微電影](https://www.youtube.com/watch?v=df7rQDfLSqU)與[2016 畢業微電影](https://www.youtube.com/watch?v=cpNNkTnlw68)
@@ -117,6 +117,6 @@ outline: [2, 3]
 
 - **開發者平台**：[GitHub](https://github.com/wuc656) · [NPM](https://www.npmjs.com/~wuc656) · [Google Play](https://play.google.com/store/apps/developer?id=dongdong&hl=zh_TW) · [LinkedIn](https://www.linkedin.com/in/wuyandong)
 - **個人網站**：[wuc656.github.io](https://wuc656.github.io/) · [wuc656.com](https://www.wuc656.com/)
-- **影音與直播**：[YouTube](https://www.youtube.com/@wuc656) · [Twitch](https://www.twitch.tv/wuc656) · [Dailymotion](http://www.dailymotion.com/wuc656)
+- **影音與直播**：[YouTube](https://www.youtube.com/@wuc656) · [Twitch](https://www.twitch.tv/wuc656) · [Dailymotion](https://www.dailymotion.com/wuc656)
 - **社群**：[Facebook](https://www.facebook.com/wut656) · [伺服器粉絲專頁](https://www.facebook.com/wud656) · [伺服器社團](https://www.facebook.com/groups/dongserver/) · [Discord](https://discord.gg/VSeYAGN) · [Instagram](https://www.instagram.com/wuc656/) · [X (Twitter)](https://x.com/wuc656) · [Tumblr](https://www.tumblr.com/blog/wuc656)
 - **聯絡**：[wuc656@gmail.com](mailto:wuc656@gmail.com)

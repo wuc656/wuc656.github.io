@@ -281,14 +281,21 @@ export default defineConfig({
     const cssText = readFileSync(join(assetsDir, iconCss), 'utf-8')
     const targetTag = `<link rel="preload stylesheet" href="/assets/${iconCss}" as="style">`
     const styleTag = `<style>${cssText}</style>`
-    for (const file of readdirSync(siteConfig.outDir)) {
-      if (!file.endsWith('.html')) continue
-      const htmlPath = join(siteConfig.outDir, file)
-      const html = readFileSync(htmlPath, 'utf-8')
-      if (html.includes(targetTag)) {
-        writeFileSync(htmlPath, html.replace(targetTag, styleTag))
+    const inlineIconCss = (dir: string) => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const fullPath = join(dir, entry.name)
+        if (entry.isDirectory()) {
+          inlineIconCss(fullPath)
+          continue
+        }
+        if (!entry.name.endsWith('.html')) continue
+        const html = readFileSync(fullPath, 'utf-8')
+        if (html.includes(targetTag)) {
+          writeFileSync(fullPath, html.replace(targetTag, styleTag))
+        }
       }
     }
+    inlineIconCss(siteConfig.outDir)
 
     // Generate RSS 2.0 feed (/feed.xml) from posts/*.md
     const postsDir = join(siteConfig.srcDir, 'posts')

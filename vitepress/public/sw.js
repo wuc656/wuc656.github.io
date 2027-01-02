@@ -1,11 +1,11 @@
-const CACHE_NAME = 'wuc656-pwa-v3'
+const CACHE_NAME = 'wuc656-pwa-v4'
 const PRECACHE_URLS = [
   '/',
   '/offline.html',
   '/manifest.webmanifest',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
-  '/wuc656.png',
+  '/wuc656.webp',
   '/dong.svg',
   '/favicon.ico'
 ]
